@@ -950,10 +950,10 @@
       "ref" : null,
       "resolved" : "v0.11.1",
       "sha" : "83938a69a098bc92046b3e65e74335947e93bc04",
-      "state" : "current",
+      "state" : "behind",
       "tag" : "v0.11.1"
     } ],
-    "state" : "current",
+    "state" : "behind",
     "to" : "jlt-commons/lev"
   }, {
     "dep" : "jolt-lang/ring-chez-adapter",
@@ -1238,7 +1238,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-11-28T14:28:55Z",
+  "generated_at" : "2026-11-28T21:51:59Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -2462,8 +2462,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/ring-chez-adapter",
     "latest" : {
-      "sha" : "83938a69a098bc92046b3e65e74335947e93bc04",
-      "tag" : "v0.11.1"
+      "sha" : "8c9219aa86f6187365c8d3b8461727bd8dd21a86",
+      "tag" : "v0.12.0"
     },
     "name" : "ring-chez-adapter",
     "org" : "jolt-lang",
