@@ -190,10 +190,10 @@
       "ref" : null,
       "resolved" : "v0.8.2",
       "sha" : "8333fa0faac6776276a043791ea13a64d9c35757",
-      "state" : "current",
+      "state" : "behind",
       "tag" : "v0.8.2"
     } ],
-    "state" : "current",
+    "state" : "behind",
     "to" : "jolt-lang/crypto"
   }, {
     "dep" : "io.github.jlt-commons/lev",
@@ -1238,7 +1238,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-11-28T21:51:59Z",
+  "generated_at" : "2026-11-29T20:51:49Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1662,8 +1662,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/jolt-metrics",
     "latest" : {
-      "sha" : "8333fa0faac6776276a043791ea13a64d9c35757",
-      "tag" : "v0.8.2"
+      "sha" : "4e78d259679405e31441f860149be48fd2705bc0",
+      "tag" : "v0.8.3"
     },
     "name" : "jolt-metrics",
     "org" : "jlt-commons",
