@@ -1238,7 +1238,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-11-29T20:51:49Z",
+  "generated_at" : "2026-11-30T02:55:29Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -2286,7 +2286,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/homebrew-jolt",
     "latest" : {
-      "sha" : "2751522983d63a84f990924c74ecc3bedd9ae6ff",
+      "sha" : "b057e8c0a665f7017f4399d73371eac3a26a2cf5",
       "tag" : null
     },
     "name" : "homebrew-jolt",
@@ -2318,8 +2318,8 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt",
     "latest" : {
-      "sha" : "3f9506266ca422e2d1f1370659289cde88cbbf2a",
-      "tag" : "v0.8.31"
+      "sha" : "220082caa0b27c021ee35857fdaf09226e38a54e",
+      "tag" : "v0.8.32"
     },
     "name" : "jolt",
     "org" : "jolt-lang",
@@ -2366,7 +2366,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt-lang.github.io",
     "latest" : {
-      "sha" : "a240576e55ca60da6491a0fcd07a86da23be3cb3",
+      "sha" : "65f154c968ed37b70a20a7cbf237dc2cad057e18",
       "tag" : null
     },
     "name" : "jolt-lang.github.io",
@@ -2462,8 +2462,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/ring-chez-adapter",
     "latest" : {
-      "sha" : "8c9219aa86f6187365c8d3b8461727bd8dd21a86",
-      "tag" : "v0.12.0"
+      "sha" : "f775dd6cb5ce24f4cf9630a090a24a65ac21bed3",
+      "tag" : "v0.12.1"
     },
     "name" : "ring-chez-adapter",
     "org" : "jolt-lang",
