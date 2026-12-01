@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/46353625689",
-  "generated_at" : "2026-11-30T12:47:21Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/46593153689",
+  "generated_at" : "2026-12-01T06:47:52Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.32"
@@ -89,10 +89,10 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-11-20T08:02:07Z",
+        "finished_at" : "2026-12-01T02:35:04Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/ensemble/actions/runs/44698960905",
+        "run_url" : "https://github.com/jlt-commons/ensemble/actions/runs/46561894589",
         "version" : "0.8.24"
       }
     },
@@ -366,6 +366,9 @@
   }, {
     "name" : "raylib-ios-demo",
     "reason" : "excluded: waiting on the jlt-commons-ci App installation"
+  }, {
+    "name" : "plumeria",
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "ents",
     "reason" : "no ci.yml"
