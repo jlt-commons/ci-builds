@@ -3,6 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [fleet.bump :as bump]
             [fleet.cli :as cli])
   (:import (java.io StringWriter)))
 
@@ -319,3 +320,109 @@
         "a day-old file is rewritten so its age keeps meaning the job runs")
     (is (not (cli/deps-unchanged? (assoc g :generated_at "2026-11-20T00:00:00Z")
                                   (assoc g :generated_at "2026-11-20T00:00:01Z" :libraries []))))))
+
+;;; ------------------------------------------------------------- bump sweep
+
+(defn- bump-fleet-file []
+  (let [f (str (tmp-dir) "/fleet.json")]
+    (spit f "{\"projects\":[],\"bump\":{\"ebb\":{\"reviewers\":[\"alice\"]},\"nobody\":{}}}")
+    f))
+
+(defn- bump-env [& {:as over}]
+  (let [d (tmp-dir)
+        s (str d "/status.json")]
+    (spit s "{\"projects\":[]}")
+    (merge {"FLEET_JSON" (bump-fleet-file) "GH_TOKEN" "tok" "STATUS_JSON" s
+            "BOT_LOGIN" "bot" "BOT_ID" "42" "YEESUN_SHA" "abc123"
+            "WRITE_AUTH" "Authorization: basic W" "READ_AUTH" "Authorization: basic R"
+            "RUNNER_TEMP" d}
+           over)))
+
+(defn- run-bump
+  "Run bump-main with bump-repo! redefined; {:rc :out :err :ctx :calls}."
+  [args env result]
+  (let [seen (atom [])
+        r (with-redefs [bump/bump-repo! (fn [ctx repo] (swap! seen conj [ctx repo]) result)]
+            (run #(cli/bump-main args env {:gh {}})))]
+    (assoc r :ctx (ffirst @seen) :calls @seen)))
+
+(deftest bump-repos-prints-the-matrix
+  (let [r (run #(cli/bump-repos-main [] {"FLEET_JSON" (bump-fleet-file) "REPOS" ""} {}))]
+    (is (= 0 (:rc r)))
+    (is (= ["ebb" "nobody"] (cheshire.core/parse-string (str/trim (:out r)))))))
+
+(deftest bump-repos-unknown-repo-exits-2
+  (let [r (run #(cli/bump-repos-main [] {"FLEET_JSON" (bump-fleet-file) "REPOS" "ebb,zzz"} {}))]
+    (is (= 2 (:rc r)))
+    (is (str/includes? (:err r) "unknown repos in request: zzz"))
+    (is (= "" (:out r)))))
+
+(deftest bump-main-needs-exactly-one-repo
+  (is (= 2 (:rc (run-bump [] (bump-env) {}))))
+  (is (= 2 (:rc (run-bump ["a" "b"] (bump-env) {}))))
+  (is (empty? (:calls (run-bump [] (bump-env) {})))))
+
+(deftest bump-main-missing-env-exits-2-naming-only-the-variable
+  (doseq [k ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA" "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"]]
+    (let [r (run-bump ["ebb"] (dissoc (bump-env) k) {})]
+      (is (= 2 (:rc r)) k)
+      (is (str/includes? (:err r) k))
+      (is (not (str/includes? (:err r) "Authorization")))
+      (is (empty? (:calls r))))))
+
+(deftest bump-main-unknown-repo-exits-2-without-calling-bump
+  (let [r (run-bump ["nope"] (bump-env) {})]
+    (is (= 2 (:rc r)))
+    (is (str/includes? (:err r) "unknown repo"))
+    (is (empty? (:calls r)))))
+
+(deftest bump-main-builds-the-ctx
+  (let [r (run-bump ["ebb"] (bump-env "DRY_RUN" "true") {:repo "ebb" :outcome :dry-run})
+        c (:ctx r)]
+    (is (= 0 (:rc r)))
+    (is (= "jlt-commons" (:owner c)))
+    (is (= {:login "bot" :id "42"} (:bot c)))
+    (is (true? (:dry-run? c)))
+    (is (= {"ebb" {:reviewers ["alice"]} "nobody" {:error "no reviewers in fleet.json bump.<repo>"}}
+           (:config c)))
+    (is (= ["clojure" "-Sdeps" "{:deps {io.github.b12n-oss/yeesun {:git/sha \"abc123\"}}}"
+            "-M" "-m" "antq.core"]
+           (:antq-cmd c)))
+    (is (= {"GIT_CONFIG_COUNT" "1"
+            "GIT_CONFIG_KEY_0" "http.https://github.com/.extraheader"
+            "GIT_CONFIG_VALUE_0" "Authorization: basic W"
+            "GIT_TERMINAL_PROMPT" "0"}
+           (:write-env c)))
+    (is (= {"GIT_CONFIG_COUNT" "2"
+            "GIT_CONFIG_KEY_0" "http.https://github.com/.extraheader"
+            "GIT_CONFIG_VALUE_0" "Authorization: basic R"
+            "GIT_CONFIG_KEY_1" "url.https://github.com/.insteadOf"
+            "GIT_CONFIG_VALUE_1" "git@github.com:"
+            "GIT_TERMINAL_PROMPT" "0"}
+           (:read-env c)))
+    (is (= {:projects []} (:status c)))
+    (is (string? (:work-dir c)))))
+
+(deftest bump-main-dry-run-is-true-only-for-the-word-true
+  (doseq [v [nil "" "  " "false" "1" "TRUE"]]
+    (let [env (cond-> (bump-env) v (assoc "DRY_RUN" v))]
+      (is (false? (:dry-run? (:ctx (run-bump ["ebb"] env {:outcome :no-change})))) (pr-str v)))))
+
+(deftest bump-main-owner-and-work-dir-overrides
+  (let [c (:ctx (run-bump ["ebb"] (bump-env "OWNER" "me" "RUNNER_TEMP" "/x/y") {:outcome :no-change}))]
+    (is (= "me" (:owner c)))
+    (is (= "/x/y" (:work-dir c)))))
+
+(deftest bump-main-prints-one-json-line-and-maps-exit-codes
+  (doseq [[outcome rc] [[:opened 0] [:skipped 0] [:no-change 0] [:refreshed 0] [:failed 1]]]
+    (let [res {:repo "ebb" :outcome outcome :reason "r" :pr-url nil}
+          r   (run-bump ["ebb"] (bump-env) res)]
+      (is (= rc (:rc r)) (str outcome))
+      (is (= {"repo" "ebb" "outcome" (name outcome) "reason" "r" "pr-url" nil}
+             (cheshire.core/parse-string (str/trim (:out r)))))
+      (is (= 1 (count (str/split-lines (str/trim (:out r)))))))))
+
+(deftest bump-main-output-never-holds_the_tokens
+  (let [r (run-bump ["ebb"] (bump-env) {:repo "ebb" :outcome :opened})]
+    (is (not (str/includes? (str (:out r) (:err r)) "basic")))
+    (is (not (str/includes? (str (:out r) (:err r)) "tok")))))

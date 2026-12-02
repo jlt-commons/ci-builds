@@ -6,6 +6,7 @@
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
             [clojure.string :as str]
+            [fleet.bump :as bump]
             [fleet.canary :as canary]
             [fleet.collect :as collect]
             [fleet.deps :as deps]
@@ -340,3 +341,72 @@
                                   :nightly      (get env "NIGHTLY")
                                   :run-url      (get env "RUN_URL")
                                   :run-id       (get env "GITHUB_RUN_ID")}))))))
+
+(defn bump-repos-main
+  "fleet:bump-repos: print the repositories to sweep as one JSON array line,
+  for a matrix. Env: FLEET_JSON, REPOS (blank means every configured repo).
+  Unknown names print to stderr and exit 2."
+  ([args] (bump-repos-main args (into {} (System/getenv)) {}))
+  ([_args env _deps]
+   (try
+     (let [config (bump/bump-config (load-fleet env))]
+       (println (json/generate-string (bump/select-repos config (get env "REPOS"))))
+       0)
+     (catch clojure.lang.ExceptionInfo e
+       (if (:unknown (ex-data e))
+         (do (err (ex-message e)) 2)
+         (do (err "bump-repos:" (ex-message e)) 1)))
+     (catch Exception e
+       (err "bump-repos:" (ex-message e))
+       1))))
+
+(def ^:private bump-usage
+  (str "bump <repo>   (env: GH_TOKEN BOT_LOGIN BOT_ID YEESUN_SHA WRITE_AUTH READ_AUTH STATUS_JSON"
+       " [OWNER FLEET_JSON DRY_RUN RUNNER_TEMP])"))
+
+(defn- git-env
+  "Environment for git that sends each header in headers to github.com over
+  https, and with rewrite? also rewrites git@github.com: URLs to https."
+  [header rewrite?]
+  (cond-> {"GIT_CONFIG_COUNT" (if rewrite? "2" "1")
+           "GIT_CONFIG_KEY_0" "http.https://github.com/.extraheader"
+           "GIT_CONFIG_VALUE_0" header
+           "GIT_TERMINAL_PROMPT" "0"}
+    rewrite? (assoc "GIT_CONFIG_KEY_1" "url.https://github.com/.insteadOf"
+                    "GIT_CONFIG_VALUE_1" "git@github.com:")))
+
+(defn- bump-ctx [env deps config]
+  {:gh        (gh-of deps)
+   :owner     (or (not-empty (get env "OWNER")) "jlt-commons")
+   :config    config
+   :status    (refresh/read-json-file (get env "STATUS_JSON") false)
+   :bot       {:login (get env "BOT_LOGIN") :id (get env "BOT_ID")}
+   :antq-cmd  ["clojure" "-Sdeps"
+               (str "{:deps {io.github.b12n-oss/yeesun {:git/sha \"" (get env "YEESUN_SHA") "\"}}}")
+               "-M" "-m" "antq.core"]
+   :write-env (git-env (get env "WRITE_AUTH") false)
+   :read-env  (git-env (get env "READ_AUTH") true)
+   :work-dir  (or (not-empty (get env "RUNNER_TEMP")) (str (fs/create-temp-dir)))
+   :dry-run?  (= "true" (get env "DRY_RUN"))})
+
+(defn bump-main
+  "fleet:bump <repo>: run one repository through the bump sweep and print the
+  result as one JSON line. Exit 1 for :failed, 0 for every other outcome.
+  Env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_SHA, WRITE_AUTH, READ_AUTH,
+  STATUS_JSON (all required), OWNER (default jlt-commons), FLEET_JSON,
+  DRY_RUN (only \"true\" turns it on), RUNNER_TEMP (work dir)."
+  ([args] (bump-main args (into {} (System/getenv)) {}))
+  ([args env deps]
+   (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA"
+                                "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"])]
+     (do (err (str "bump: " v " is required")) (usage-error bump-usage nil))
+     (if (not= 1 (count args))
+       (usage-error bump-usage nil)
+       (guarded "bump"
+                #(let [repo   (first args)
+                       config (bump/bump-config (load-fleet env))]
+                   (if-not (contains? config repo)
+                     (do (err (str "bump: unknown repo " repo)) 2)
+                     (let [res (bump/bump-repo! (bump-ctx env deps config) repo)]
+                       (println (json/generate-string res))
+                       (if (= :failed (:outcome res)) 1 0)))))))))
