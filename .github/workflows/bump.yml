@@ -119,7 +119,7 @@ jobs:
           set -euo pipefail
           # From a neutral directory, so this repo's deps.edn is not merged in.
           cd "$RUNNER_TEMP"
-          clojure -Sdeps "{:deps {io.github.b12n-oss/yeesun {:git/sha \"$YEESUN_SHA\"}}}" -P
+          clojure -Sdeps "{:aliases {:yeesun {:replace-deps {io.github.b12n-oss/yeesun {:git/sha \"$YEESUN_SHA\"}} :replace-paths []}}}" -A:yeesun -P
 
       - name: Mint the write token
         id: write

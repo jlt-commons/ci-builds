@@ -169,7 +169,7 @@
 (def pr-title "Bump Jolt deps")
 
 (def ^:private opening
-  "Opened by the ci-builds bump sweep. It never merges. If you push to antq/bump, the sweep stops refreshing it. If you close this PR without merging, the sweep leaves this repo alone until the branch is deleted.")
+  "Opened by the ci-builds bump sweep. It never merges. If you push to antq/bump (including Update branch), the sweep stops refreshing it. If you close this PR without merging, the sweep leaves this repo alone until the branch is deleted.")
 
 (def ^:private closing
   "Green CI here means this project's checks passed on these versions. It doesn't mean the bump is safe to merge. The reviewer decides.")
@@ -194,13 +194,24 @@
         (str repo "/compare/" (fix version) "..." (fix latest-version)))
       "-")))
 
+(defn- to-cell
+  "The target version as it will appear in the file: a leading v is dropped
+  when the current version has none."
+  [{:keys [version latest-version]}]
+  (if (str/starts-with? (str version) "v") latest-version (strip-v latest-version)))
+
+(defn- file-cell [e] (or (not-empty (:file e)) "-"))
+
 (defn- bumped-table [bumped]
-  (str "| dep | from | to | changes |\n| --- | --- | --- | --- |\n"
+  (str "| dep | file | from | to | changes |\n| --- | --- | --- | --- | --- |\n"
        (str/join "\n"
                  (map (fn [e]
-                        (str "| " (:name e) " | " (:version e) " | " (:latest-version e)
+                        (str "| " (:name e) " | " (file-cell e) " | " (:version e) " | " (to-cell e)
                              " | " (changes-cell e) " |"))
                       bumped))))
+
+(defn- not-rewritten-bullet [e]
+  (str "- " (:name e) " in " (file-cell e) ": " (:version e) " \u2192 " (to-cell e)))
 
 (defn- not-bumped-bullet [{:keys [name version latest-version type]}]
   (if (= "git-sha" type)
@@ -208,20 +219,27 @@
     (str "- " name ": " version " → " latest-version " (" type ", held back in Jolt mode)")))
 
 (defn pr-body
-  "The pull request body, markdown. bumped, held and unresolved are classified
-  report entries (the caller drops jolt-lang/jolt from bumped when the pin is
-  held), pin is the pin-decision and target the Jolt version in play."
-  [{:keys [bumped held unresolved pin target]}]
+  "The pull request body, markdown. bumped, held, unresolved and not-rewritten
+  are classified report entries (the caller drops jolt-lang/jolt from bumped
+  when the pin is held, and bumped holds only entries verified as rewritten),
+  pin is the pin-decision, target the Jolt version in play and jolt-partial?
+  says some Jolt pins couldn't be rewritten."
+  [{:keys [bumped held unresolved not-rewritten jolt-partial? pin target]}]
   (let [held (filter #(not= (:version %) (:latest-version %)) held)]
     (str/join
      "\n\n"
      (cond-> [opening
               (str "### Bumped\n\n" (bumped-table bumped))]
+       (seq not-rewritten)
+       (conj (str "### Not rewritten (update by hand)\n\n"
+                  (str/join "\n" (map not-rewritten-bullet not-rewritten))))
        target
        (conj (str "### Jolt\n\n"
                   (if (:bump? pin)
-                    (str "Jolt pin moved to " target
-                         "; the fleet canary passed at that version (https://jlt-commons.github.io/fleet/).")
+                    (if jolt-partial?
+                      "Jolt pin partly moved: some pins couldn't be rewritten (see Not rewritten)."
+                      (str "Jolt pin moved to " target
+                           "; the fleet canary passed at that version (https://jlt-commons.github.io/fleet/)."))
                     (str "Jolt pin not moved: " (:reason pin) "."))))
        (seq held)
        (conj (str "### Not bumped\n\n" (str/join "\n" (map not-bumped-bullet held))))
@@ -231,14 +249,35 @@
        true
        (conj closing)))))
 
+;;; ------------------------------------------------- verify the rewrite
+
+(defn- entry-key [e] [(:name e) (:file e) (:version e)])
+
+(defn verify-bumps
+  "Check the pre-upgrade bump entries against the report taken after the
+  upgrade. An entry whose [name file version] is still in the second report
+  was not rewritten. Returns {:bumped :not-rewritten :jolt-partial?}.
+  jolt-partial? is true when the Jolt pin was meant to move to target (pin
+  is the pin-decision) and the second report still lists a jolt-lang/jolt
+  entry at some other version."
+  [pre after pin target]
+  (let [left (set (map entry-key after))]
+    {:bumped        (vec (remove #(contains? left (entry-key %)) pre))
+     :not-rewritten (vec (filter #(contains? left (entry-key %)) pre))
+     :jolt-partial? (boolean
+                     (and (:bump? pin) target
+                          (some #(and (= "jolt-lang/jolt" (:name %))
+                                      (not= target (strip-v (:version %))))
+                                after)))}))
+
 ;;; ---------------------------------------------------------- bump-repo!
 
 (defn sh
-  "Run a command in dir (nil for the current directory) with extra
-  environment variables. Returns {:exit :out :err}; never throws on a non-zero
+  "Run a command in dir (nil for the current directory) with env as the whole
+  child environment. Returns {:exit :out :err}; never throws on a non-zero
   exit."
   [dir env & args]
-  (let [{:keys [exit out err]} (apply p/sh {:dir dir :extra-env env} args)]
+  (let [{:keys [exit out err]} (apply p/sh {:dir dir :env env} args)]
     {:exit exit :out out :err err}))
 
 (def ^:private skip-no-rule
@@ -288,9 +327,10 @@
 
 (defn- check-branch
   "The branch-action for antq/bump plus :head-sha, the branch's current head
-  (nil when absent). Only a 404 from the compare and ref calls means the
-  branch is absent. Any other error propagates, because branch-action reads an
-  empty commit list as no foreign commits."
+  (nil when absent). A 404 from the ref call means the branch is absent. Any
+  other error propagates, because branch-action reads an empty commit list as
+  no foreign commits. A branch that exists but can't be compared with the
+  default branch (404 from the compare call) ends the run as :failed."
   [{:keys [gh owner bot]} repo default]
   (let [base      (str "repos/" owner "/" repo)
         ref       (try {:found ((:get-json gh) (str base "/git/ref/heads/antq/bump"))}
@@ -311,30 +351,38 @@
                     :bot-login      (:login bot)})
            :head-sha (get-in ref [:found :object :sha]))))
 
+(defn- request-reviewers!
+  "Request the configured reviewers on PR number. Nil on success, else the
+  failure message."
+  [{:keys [gh owner config]} repo number]
+  (try
+    ((:post-json gh) (str "repos/" owner "/" repo "/pulls/" number "/requested_reviewers")
+                     {:reviewers (:reviewers (get config repo))})
+    nil
+    (catch Exception e (or (ex-message e) (str e)))))
+
 (defn- open-pr!
   "Create the PR and request reviewers. A reviewer failure after the PR exists
   still reports :opened, so the PR isn't lost behind a failure. A failure
   between the push and this call leaves antq/bump pushed with only bot commits
   and no open PR, and the next run takes :create and recovers."
-  [{:keys [gh owner config]} repo default body]
-  (let [base (str "repos/" owner "/" repo "/pulls")
-        pr   ((:post-json gh) base {:title pr-title :head "antq/bump" :base default :body body})]
-    (try
-      ((:post-json gh) (str base "/" (:number pr) "/requested_reviewers")
-                       {:reviewers (:reviewers (get config repo))})
-      {:outcome :opened :reason nil :pr-url (:html_url pr)}
-      (catch Exception e
-        {:outcome :opened
-         :reason  (str "PR opened but requesting reviewers failed: " (or (ex-message e) (str e)))
-         :pr-url  (:html_url pr)}))))
+  [{:keys [gh owner] :as ctx} repo default body]
+  (let [pr  ((:post-json gh) (str "repos/" owner "/" repo "/pulls")
+                             {:title pr-title :head "antq/bump" :base default :body body})
+        err (request-reviewers! ctx repo (:number pr))]
+    {:outcome :opened
+     :reason  (when err (str "PR opened but requesting reviewers failed: " err))
+     :pr-url  (:html_url pr)}))
 
 (defn- bump!
   [{:keys [gh sh owner config status bot write-env work-dir dry-run?] :as ctx} repo]
   (let [conf (get config repo)
         _    (when (:error conf) (finish! {:outcome :skipped :reason (:error conf)}))
         base (str "repos/" owner "/" repo)
-        default (step "reading the repository"
-                      #(:default_branch ((:get-json gh) base)))
+        info (step "reading the repository" #((:get-json gh) base))
+        _    (when (true? (:archived info))
+               (finish! {:outcome :skipped :reason "repo is archived"}))
+        default (:default_branch info)
         rules (step "reading the branch rules"
                     #((:get-json gh) (str base "/rules/branches/" default)))
         _    (when-not (review-rule-ok? rules)
@@ -349,19 +397,26 @@
                               (str "https://github.com/" owner "/" repo) dir)]
                       (when-not (zero? exit)
                         (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
+        report-args ["--jolt" "--reporter=json"]
         classified (step "antq report"
-                         #(classify (parse-report (run-antq! ctx dir ["--jolt" "--reporter=json"]))))
+                         #(classify (parse-report (run-antq! ctx dir report-args))))
         target (jolt-target classified)
         pin    (pin-decision status repo target)
-        bumped (cond->> (:bump classified)
+        pre    (cond->> (:bump classified)
                  (not (:bump? pin)) (remove #(= "jolt-lang/jolt" (:name %))))
         _    (step "antq upgrade"
                    #(parse-report
                      (run-antq! ctx dir
                                 (cond-> ["--jolt" "--upgrade" "--force" "--reporter=json"]
                                   (not (:bump? pin)) (conj "--exclude=jolt-lang/jolt")))))
+        after (step "antq re-check"
+                    #(parse-report (run-antq! ctx dir report-args)))
+        {:keys [bumped not-rewritten jolt-partial?]} (verify-bumps pre after pin target)
+        ;; Tracked files only, matching what `commit -am` commits: the Clojure
+        ;; CLI leaves an untracked .cpcache/ in the clone.
         dirty (step "git status"
-                    #(let [{:keys [exit out err]} (sh dir {} "git" "status" "--porcelain")]
+                    #(let [{:keys [exit out err]} (sh dir {} "git" "status" "--porcelain"
+                                                      "--untracked-files=no")]
                        (when-not (zero? exit)
                          (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))
                        (not (str/blank? out))))
@@ -378,7 +433,8 @@
                       (when-not (zero? exit)
                         (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
         body (pr-body {:bumped bumped :held (:held classified)
-                       :unresolved (:unresolved classified) :pin pin :target target})]
+                       :unresolved (:unresolved classified) :not-rewritten not-rewritten
+                       :jolt-partial? jolt-partial? :pin pin :target target})]
     (when dry-run?
       (println (:out (sh dir {} "git" "show" "--stat" "HEAD")))
       (println (:out (sh dir {} "git" "show" "--format=" "HEAD")))
@@ -394,9 +450,17 @@
     (if (= :create (:action act))
       (step "opening the pull request" #(open-pr! ctx repo default body))
       (step "refreshing the pull request"
-            #(let [pr ((:patch-json gh) (str base "/pulls/" (:pr-number act))
-                                        {:title pr-title :body body})]
-               {:outcome :refreshed :reason nil :pr-url (:html_url pr)})))))
+            #(let [pr  ((:patch-json gh) (str base "/pulls/" (:pr-number act))
+                                         {:title pr-title :body body})
+                   ;; The ruleset dismisses approvals on push, so ask again.
+                   err (request-reviewers! ctx repo (:number pr))]
+               {:outcome :refreshed
+                :reason  (when err (str "PR refreshed but requesting reviewers failed: " err))
+                :pr-url  (:html_url pr)})))))
+
+(def ^:private secret-env
+  "Parent environment variables no child process may inherit."
+  ["GH_TOKEN" "WRITE_AUTH" "READ_AUTH"])
 
 (defn bump-repo!
   "Run one repository through the bump sweep: check the review rule and the
@@ -407,9 +471,14 @@
 
   ctx: :gh (client with the repo-scoped write token), :sh (fn of dir env & args,
   default sh), :owner, :config, :status, :bot {:login :id}, :antq-cmd,
-  :write-env, :read-env, :work-dir, :dry-run?."
+  :write-env, :read-env, :work-dir, :dry-run?, :base-env (the parent
+  environment, default the real one). Every child process gets :base-env
+  minus GH_TOKEN, WRITE_AUTH and READ_AUTH, with the step's own env merged in,
+  so code in the cloned repo never sees a credential it wasn't handed."
   [ctx repo]
-  (let [ctx (update ctx :sh #(or % sh))
+  (let [raw  (or (:sh ctx) sh)
+        base (apply dissoc (or (:base-env ctx) (into {} (System/getenv))) secret-env)
+        ctx  (assoc ctx :sh (fn [dir env & args] (apply raw dir (merge base env) args)))
         res (try
               (bump! ctx repo)
               (catch Throwable e

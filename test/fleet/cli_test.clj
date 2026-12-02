@@ -385,8 +385,9 @@
     (is (true? (:dry-run? c)))
     (is (= {"ebb" {:reviewers ["alice"]} "nobody" {:error "no reviewers in fleet.json bump.<repo>"}}
            (:config c)))
-    (is (= ["clojure" "-Sdeps" "{:deps {io.github.b12n-oss/yeesun {:git/sha \"abc1234\"}}}"
-            "-M" "-m" "antq.core"]
+    (is (= ["clojure" "-Sdeps"
+            "{:aliases {:yeesun {:replace-deps {io.github.b12n-oss/yeesun {:git/sha \"abc1234\"}} :replace-paths []}}}"
+            "-M:yeesun" "-m" "antq.core"]
            (:antq-cmd c)))
     (is (= {"GIT_CONFIG_COUNT" "1"
             "GIT_CONFIG_KEY_0" "http.https://github.com/.extraheader"
@@ -403,10 +404,20 @@
     (is (= {:projects []} (:status c)))
     (is (string? (:work-dir c)))))
 
-(deftest bump-main-dry-run-is-true-only-for-the-word-true
-  (doseq [v [nil "" "  " "false" "1" "TRUE"]]
+(deftest bump-main-real-run-only-for-the-word-false
+  (doseq [v [nil "" "  " "true" "1" "TRUE" "False" "flase"]]
     (let [env (cond-> (bump-env) v (assoc "DRY_RUN" v))]
-      (is (false? (:dry-run? (:ctx (run-bump ["ebb"] env {:outcome :no-change})))) (pr-str v)))))
+      (is (true? (:dry-run? (:ctx (run-bump ["ebb"] env {:outcome :no-change})))) (pr-str v))))
+  (is (false? (:dry-run? (:ctx (run-bump ["ebb"] (bump-env "DRY_RUN" "false") {:outcome :no-change}))))))
+
+(deftest bump-main-warns-on-stderr-when-a-repo-is-skipped
+  (let [r (run-bump ["ebb"] (bump-env) {:repo "ebb" :outcome :skipped :reason "repo is archived"})]
+    (is (= 0 (:rc r)))
+    (is (str/includes? (:err r) "::warning::bump ebb: repo is archived"))
+    (is (not (str/includes? (:err r) "basic")))
+    (is (= 1 (count (str/split-lines (str/trim (:out r))))))
+    (is (not (str/includes? (:out r) "::warning"))))
+  (is (not (str/includes? (:err (run-bump ["ebb"] (bump-env) {:repo "ebb" :outcome :no-change})) "::warning"))))
 
 (deftest bump-main-owner-and-work-dir-overrides
   (let [c (:ctx (run-bump ["ebb"] (bump-env "OWNER" "me" "RUNNER_TEMP" "/x/y") {:outcome :no-change}))]

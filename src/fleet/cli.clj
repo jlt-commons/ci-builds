@@ -381,20 +381,24 @@
    :config    config
    :status    (refresh/read-json-file (get env "STATUS_JSON") false)
    :bot       {:login (get env "BOT_LOGIN") :id (get env "BOT_ID")}
+   ;; The :yeesun alias replaces the project's deps and paths, so a src/user.clj
+   ;; in the cloned repo never runs. antq still reads the project's deps.edn.
    :antq-cmd  ["clojure" "-Sdeps"
-               (str "{:deps {io.github.b12n-oss/yeesun {:git/sha \"" (get env "YEESUN_SHA") "\"}}}")
-               "-M" "-m" "antq.core"]
+               (str "{:aliases {:yeesun {:replace-deps {io.github.b12n-oss/yeesun {:git/sha \""
+                    (get env "YEESUN_SHA") "\"}} :replace-paths []}}}")
+               "-M:yeesun" "-m" "antq.core"]
    :write-env (git-env (get env "WRITE_AUTH") false)
    :read-env  (git-env (get env "READ_AUTH") true)
    :work-dir  (or (not-empty (get env "RUNNER_TEMP")) (str (fs/create-temp-dir)))
-   :dry-run?  (= "true" (get env "DRY_RUN"))})
+   :dry-run?  (not= "false" (get env "DRY_RUN"))})
 
 (defn bump-main
   "fleet:bump <repo>: run one repository through the bump sweep and print the
   result as one JSON line. Exit 1 for :failed, 0 for every other outcome.
   Env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_SHA, WRITE_AUTH, READ_AUTH,
   STATUS_JSON (all required), OWNER (default jlt-commons), FLEET_JSON,
-  DRY_RUN (only \"true\" turns it on), RUNNER_TEMP (work dir)."
+  DRY_RUN (only \"false\" makes a real run; anything else is a dry run),
+  RUNNER_TEMP (work dir)."
   ([args] (bump-main args (into {} (System/getenv)) {}))
   ([args env deps]
    (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA"
@@ -419,5 +423,7 @@
                            ;; off stdout so it holds only the JSON line.
                            res (binding [*out* *err*]
                                  (bump/bump-repo! (bump-ctx env deps config) repo))]
+                       (when (= :skipped (:outcome res))
+                         (err (str "::warning::bump " repo ": " (:reason res))))
                        (binding [*out* out] (println (json/generate-string res)))
                        (if (= :failed (:outcome res)) 1 0)))))))))

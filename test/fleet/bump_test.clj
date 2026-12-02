@@ -106,7 +106,7 @@
   (is (= "Bump Jolt deps" bump/pr-title)))
 
 (def ^:private opening
-  "Opened by the ci-builds bump sweep. It never merges. If you push to antq/bump, the sweep stops refreshing it. If you close this PR without merging, the sweep leaves this repo alone until the branch is deleted.")
+  "Opened by the ci-builds bump sweep. It never merges. If you push to antq/bump (including Update branch), the sweep stops refreshing it. If you close this PR without merging, the sweep leaves this repo alone until the branch is deleted.")
 (def ^:private closing
   "Green CI here means this project's checks passed on these versions. It doesn't mean the bump is safe to merge. The reviewer decides.")
 
@@ -119,8 +119,8 @@
   (let [b (body {:bump? true :reason nil})]
     (is (str/starts-with? b opening))
     (is (str/ends-with? (str/trim b) closing))
-    (is (str/includes? b "| dep | from | to | changes |"))
-    (is (str/includes? b "| jolt-lang/nrepl | v0.4.5 | v0.4.6 | https://github.com/jolt-lang/nrepl/compare/v0.4.5...v0.4.6 |"))
+    (is (str/includes? b "| dep | file | from | to | changes |"))
+    (is (str/includes? b "| jolt-lang/nrepl | deps.edn | v0.4.5 | v0.4.6 | https://github.com/jolt-lang/nrepl/compare/v0.4.5...v0.4.6 |"))
     (is (str/includes? b "Jolt pin moved to 0.8.32; the fleet canary passed at that version (https://jlt-commons.github.io/fleet/)."))
     (is (str/includes? b "- net.b12n/phikun: newer commits exist (pinned by sha, so the sweep leaves it)"))
     (is (str/includes? b "- selmer/selmer: 1.12.50 \u2192 1.13.5 (java, held back in Jolt mode)"))
@@ -133,11 +133,30 @@
     (is (not (str/includes? b "### Jolt")))
     (is (not (str/includes? b "### Not bumped")))
     (is (not (str/includes? b "### Couldn't check"))))
-  (let [e (fn [url] {:name "x/y" :version "v1" :latest-version "v2" :extra {:url url}})
+  (let [e (fn [url] {:name "x/y" :file "deps.edn" :version "v1" :latest-version "v2" :extra {:url url}})
         row (fn [url] (bump/pr-body {:bumped [(e url)] :held [] :unresolved [] :pin nil :target nil}))]
     (is (str/includes? (row "git@github.com:o/r.git") "https://github.com/o/r/compare/v1...v2"))
     (is (str/includes? (row "https://github.com/o/r.git") "https://github.com/o/r/compare/v1...v2"))
-    (is (str/includes? (row "https://gitlab.com/o/r") "| x/y | v1 | v2 | - |"))))
+    (is (str/includes? (row "https://gitlab.com/o/r") "| x/y | deps.edn | v1 | v2 | - |"))))
+
+(deftest pr-body-to-cell-matches-the-file-test
+  (let [row (fn [from to] (bump/pr-body {:bumped [{:name "x/y" :file "f.yml" :version from :latest-version to}]
+                                         :held [] :unresolved [] :pin nil :target nil}))]
+    (is (str/includes? (row "0.8.27" "v0.8.32") "| x/y | f.yml | 0.8.27 | 0.8.32 | "))
+    (is (str/includes? (row "v0.4.5" "v0.4.6") "| x/y | f.yml | v0.4.5 | v0.4.6 | "))
+    (is (str/includes? (row "1.0" "2.0") "| x/y | f.yml | 1.0 | 2.0 | "))))
+
+(deftest pr-body-not-rewritten-test
+  (let [nr [{:name "jolt-lang/jolt" :file ".github/ci.yml" :version "0.8.27" :latest-version "v0.8.32"}]
+        b  (bump/pr-body {:bumped [] :held [{:name "a/b" :version "1" :latest-version "2" :type "java"}]
+                          :unresolved [] :not-rewritten nr :jolt-partial? true
+                          :pin {:bump? true :reason nil} :target "0.8.32"})]
+    (is (str/includes? b "### Not rewritten (update by hand)\n\n- jolt-lang/jolt in .github/ci.yml: 0.8.27 \u2192 0.8.32"))
+    (is (str/includes? b "Jolt pin partly moved: some pins couldn't be rewritten (see Not rewritten)."))
+    (is (not (str/includes? b "Jolt pin moved to")))
+    (is (< (str/index-of b "### Bumped") (str/index-of b "### Not rewritten")
+           (str/index-of b "### Jolt") (str/index-of b "### Not bumped"))))
+  (is (not (str/includes? (body {:bump? true :reason nil}) "### Not rewritten"))))
 
 ;;; ------------------------------------------------------- bump-repo!
 
@@ -149,12 +168,18 @@
 
 (defn- fake-ctx
   "A ctx over fakes. opts override: :rules, :pulls, :compare (a value or a fn
-  that throws), :report-exit, :porcelain, :status, :dry-run?. Returns
-  [ctx calls] where calls is an atom of [:gh verb path data] / [:sh dir env args]."
-  [& [{:keys [rules pulls compare report-exit porcelain dry-run? ref upgrade-exit upgrade-out] canary :status
+  that throws), :report-exit, :porcelain (what `git status --untracked-files=no`
+  prints; a plain status also lists an untracked .cpcache/), :status, :dry-run?,
+  :repo (the GET repos/{o}/{r} body), :after (the report once antq has
+  upgraded; default is every entry the Jolt upgrader doesn't rewrite).
+  Returns [ctx calls] where calls is an atom of [:gh verb path data] /
+  [:sh dir env args]. The ctx's :base-env holds the three secrets."
+  [& [{:keys [rules pulls compare report-exit porcelain dry-run? ref upgrade-exit upgrade-out after repo] canary :status
        :or {rules ok-rules pulls [] report-exit 0 porcelain " M deps.edn\n"
+            repo {:default_branch "main"}
             compare (fn [] (throw (http-error 404)))}}]]
   (let [calls (atom [])
+        upgraded? (atom false)
         rec   (fn [& c] (swap! calls conj (vec c)))
         gh    {:get-json
                (fn [path]
@@ -168,7 +193,7 @@
                          ref ref
                          (fn? compare) (throw (http-error 404))
                          :else {:object {:sha "abc"}})
-                   :else {:default_branch "main"}))
+                   :else repo))
                :post-json  (fn [path data] (rec :gh :post path data)
                              (if (str/ends-with? path "/pulls")
                                {:number 12 :html_url "https://github.com/o/ebb/pull/12"}
@@ -179,15 +204,25 @@
                 (rec :sh dir env (vec args))
                 (let [a (vec args)]
                   (cond
-                    (and (= "git" (first a)) (= "status" (second a))) {:exit 0 :out porcelain :err ""}
-                    (some #{"--upgrade"} a) {:exit (or upgrade-exit 0) :out (or upgrade-out "log\n[]") :err "ue1"}
+                    (and (= "git" (first a)) (= "status" (second a)))
+                    {:exit 0 :err ""
+                     :out (if (some #{"--untracked-files=no"} a) porcelain (str porcelain "?? .cpcache/\n"))}
+                    (some #{"--upgrade"} a)
+                    (do (reset! upgraded? true)
+                        {:exit (or upgrade-exit 0) :out (or upgrade-out "log\n[]") :err "ue1"})
                     (some #{"--reporter=json"} a)
-                    {:exit report-exit :out (str "noise\n" (json/generate-string (report))) :err "e1\ne2"}
+                    {:exit report-exit :err "e1\ne2"
+                     :out (str "noise\n"
+                               (json/generate-string
+                                (if @upgraded?
+                                  (or after (remove bump/jolt-upgradable? (report)))
+                                  (report))))}
                     :else {:exit 0 :out "" :err ""})))]
     [{:gh gh :sh sh :owner "o"
       :config {"ebb" {:reviewers ["alice" "bob"]}}
       :status (or canary (status))
       :bot {:login "ci-bot" :id 99}
+      :base-env {"PATH" "/bin" "HOME" "/h" "GH_TOKEN" "t" "WRITE_AUTH" "w" "READ_AUTH" "r"}
       :antq-cmd ["antq"] :write-env {"W" "1"} :read-env {"R" "1"}
       :work-dir "/w" :dry-run? dry-run?}
      calls]))
@@ -213,8 +248,7 @@
         post (first (filter #(and (= :post (second %)) (str/ends-with? (nth % 2) "/pulls")) @calls))
         rev  (first (filter #(str/ends-with? (nth % 2) "/pulls/12/requested_reviewers") @calls))
         push (find-sh calls #(= "push" (second %)))
-        upg  (find-sh calls #(some #{"--upgrade"} %))
-        ]
+        upg  (find-sh calls #(some #{"--upgrade"} %))]
     (is (= {:repo "ebb" :outcome :opened :reason nil :pr-url "https://github.com/o/ebb/pull/12"} res))
     (is (= {:title bump/pr-title :head "antq/bump" :base "main"
             :body (bump/pr-body
@@ -225,11 +259,11 @@
     (is (= {:reviewers ["alice" "bob"]} (nth rev 3)))
     (is (some #{"--force-with-lease=refs/heads/antq/bump:"} (nth push 3)))
     (is (not (some #{"--force"} (nth push 3))))
-    (is (= {"R" "1"} (nth upg 2)))
-    (is (= {"R" "1"} (nth (find-sh calls #(some #{"--reporter=json"} %)) 2)))
-    (is (= {"W" "1"} (nth (find-sh calls #(= "clone" (second %))) 2)))
+    (is (= {"R" "1"} (select-keys (nth upg 2) ["R" "W"])))
+    (is (= {"R" "1"} (select-keys (nth (find-sh calls #(some #{"--reporter=json"} %)) 2) ["R" "W"])))
+    (is (= {"W" "1"} (select-keys (nth (find-sh calls #(= "clone" (second %))) 2) ["R" "W"])))
     (is (some #{"HEAD:refs/heads/antq/bump"} (nth push 3)))
-    (is (= {"W" "1"} (nth push 2)))
+    (is (= {"W" "1"} (select-keys (nth push 2) ["R" "W"])))
     (is (not (some #{"--exclude=jolt-lang/jolt"} (nth upg 3))))
     (is (= "/w/ebb" (nth push 1)))
     (is (some #{"https://github.com/o/ebb"} (nth (find-sh calls #(= "clone" (second %))) 3)))))
@@ -373,3 +407,82 @@
     (is (= "antq/bump exists but GitHub can't compare it with main; check it by hand"
            (:reason res)))
     (is (empty? (sh-calls calls)))))
+
+
+(deftest bump-repo-child-env-drops-the-secrets-test
+  (let [[res calls] (run-bump {})
+        envs (map #(nth % 2) (sh-calls calls))]
+    (is (= :opened (:outcome res)))
+    (is (seq envs))
+    (doseq [env envs]
+      (is (not-any? #(contains? env %) ["GH_TOKEN" "WRITE_AUTH" "READ_AUTH"]))
+      (is (= "/bin" (get env "PATH")))
+      (is (= "/h" (get env "HOME"))))
+    (is (every? #(= "1" (get (nth % 2) "R")) (filter #(some #{"--reporter=json" "--upgrade"} (nth % 3)) (sh-calls calls))))
+    (is (every? #(= "1" (get (nth % 2) "W")) (filter #(#{"clone" "push"} (second (nth % 3))) (sh-calls calls))))))
+
+(deftest bump-repo-status-ignores-untracked-files-test
+  (let [[res calls] (run-bump {:porcelain ""})
+        st (find-sh calls #(= "status" (second %)))]
+    (is (some #{"--untracked-files=no"} (nth st 3)))
+    (is (= :no-change (:outcome res)))))
+
+(deftest bump-repo-lists-unrewritten-pins-test
+  (let [leftover (first (filter #(and (= "jolt-lang/jolt" (:name %)) (= "0.8.27" (:version %))) (report)))
+        after    (conj (vec (remove bump/jolt-upgradable? (report))) leftover)
+        [res calls] (run-bump {:after after})
+        post (first (filter #(and (= :post (second %)) (str/ends-with? (nth % 2) "/pulls")) @calls))
+        body (:body (nth post 3))
+        bumped-section (subs body (str/index-of body "### Bumped") (str/index-of body "### Not rewritten"))]
+    (is (= :opened (:outcome res)))
+    (is (str/includes? body "### Not rewritten (update by hand)\n\n- jolt-lang/jolt in .github/workflows/ci.yml: 0.8.27 \u2192 0.8.32"))
+    (is (str/includes? body "Jolt pin partly moved: some pins couldn't be rewritten (see Not rewritten)."))
+    (is (not (str/includes? body "Jolt pin moved to")))
+    (is (not (str/includes? bumped-section "| jolt-lang/jolt | .github/workflows/ci.yml | 0.8.27 |")))
+    (is (str/includes? bumped-section "| jolt-lang/jolt | .github/workflows/ci.yml | 0.8.24 |"))
+    (is (= 2 (count (filter #(some #{"--reporter=json"} (nth % 3)) (remove #(some #{"--upgrade"} (nth % 3)) (sh-calls calls))))))))
+
+(deftest bump-repo-nothing-rewritten-is-not-a-pr-test
+  ;; the report after the upgrade is the same as before: nothing was rewritten
+  (let [[res calls] (run-bump {:after (report)})]
+    (is (= :failed (:outcome res)))
+    (is (= "antq changed files but the report lists nothing to bump" (:reason res)))
+    (is (nil? (find-sh calls #(some #{"commit"} %))))))
+
+(deftest bump-repo-second-report-failure-fails-test
+  (let [[ctx _] (fake-ctx)
+        n (atom 0)
+        sh (fn [dir env & args]
+             (if (and (some #{"--reporter=json"} args) (not (some #{"--upgrade"} args))
+                      (= 2 (swap! n inc)))
+               {:exit 2 :out "" :err "boom2"}
+               (apply (:sh ctx) dir env args)))
+        res (bump/bump-repo! (assoc ctx :sh sh) "ebb")]
+    (is (= :failed (:outcome res)))
+    (is (str/includes? (:reason res) "boom2"))))
+
+(deftest bump-repo-refresh-rerequests-reviewers-test
+  (let [opts {:compare {:commits [{:author {:login "ci-bot"}}]}
+              :pulls [{:number 7 :state "open" :merged_at nil}]}
+        [res calls] (run-bump opts)
+        rev (first (filter #(str/ends-with? (nth % 2) "/pulls/7/requested_reviewers") @calls))
+        verbs (map second (gh-calls calls))]
+    (is (= :refreshed (:outcome res)))
+    (is (nil? (:reason res)))
+    (is (= {:reviewers ["alice" "bob"]} (nth rev 3)))
+    (is (< (.indexOf (vec verbs) :patch) (.lastIndexOf (vec verbs) :post))))
+  (let [[ctx _] (fake-ctx {:compare {:commits [{:author {:login "ci-bot"}}]}
+                           :pulls [{:number 7 :state "open" :merged_at nil}]})
+        gh (update (:gh ctx) :post-json
+                   (fn [_] (fn [_ _] (throw (http-error 422)))))
+        res (bump/bump-repo! (assoc ctx :gh gh) "ebb")]
+    (is (= :refreshed (:outcome res)))
+    (is (str/starts-with? (:reason res) "PR refreshed but requesting reviewers failed: "))
+    (is (= "https://github.com/o/ebb/pull/7" (:pr-url res)))))
+
+(deftest bump-repo-archived-repo-is-skipped-test
+  (let [[res calls] (run-bump {:repo {:default_branch "main" :archived true}})]
+    (is (= :skipped (:outcome res)))
+    (is (= "repo is archived" (:reason res)))
+    (is (empty? (sh-calls calls)))
+    (is (empty? (filter #(str/includes? (nth % 2) "/rules/") (gh-calls calls))))))
