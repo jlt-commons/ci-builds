@@ -36,12 +36,12 @@
 (defn select-repos
   "The repositories to sweep. A nil or blank request means every configured
   repository, sorted. Otherwise the request is split on commas and whitespace
-  and keeps its own order. Names missing from config throw ex-info with
+  and keeps its own order, first appearance winning over repeats. Names missing from config throw ex-info with
   :unknown."
   [config requested]
   (if (or (nil? requested) (str/blank? requested))
     (vec (sort (keys config)))
-    (let [wanted  (vec (remove str/blank? (str/split requested #"[,\s]+")))
+    (let [wanted  (vec (distinct (remove str/blank? (str/split requested #"[,\s]+"))))
           unknown (vec (remove #(contains? config %) wanted))]
       (when (seq unknown)
         (throw (ex-info (str "unknown repos in request: " (str/join ", " unknown))
@@ -84,6 +84,16 @@
 (defn- version-parts [version]
   (mapv #(or (parse-long %) 0) (str/split (strip-v version) #"\.")))
 
+(defn- compare-versions
+  "Element-wise numeric comparison, the shorter version padded with zeros, so
+  1.0 is higher than 0.9.9 (vector compare would order by length first)."
+  [a b]
+  (let [pa (version-parts a)
+        pb (version-parts b)
+        n  (max (count pa) (count pb))
+        pad (fn [p] (into p (repeat (- n (count p)) 0)))]
+    (compare (pad pa) (pad pb))))
+
 (defn jolt-target
   "The highest Jolt version, without a leading v, among the bumped
   jolt-lang/jolt entries. Nil when there are none."
@@ -92,8 +102,7 @@
            (filter #(= "jolt-lang/jolt" (:name %)))
            (map #(strip-v (:latest-version %)))
            seq
-           (sort-by version-parts)
-           last))
+           (reduce #(if (neg? (compare-versions %1 %2)) %2 %1))))
 
 (defn pin-decision
   "Whether the Jolt pin of repo may move to target. It may when the canary's

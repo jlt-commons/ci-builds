@@ -28,6 +28,7 @@
     (is (= ["ebb" "ensemble" "ents"] (bump/select-repos cfg nil)))
     (is (= ["ebb" "ensemble" "ents"] (bump/select-repos cfg "  ")))
     (is (= ["ensemble" "ebb"] (bump/select-repos cfg "ensemble, ebb")))
+    (is (= ["ebb" "ensemble"] (bump/select-repos cfg "ebb ensemble, ebb")))
     (let [e (try (bump/select-repos cfg "ebb nope") (catch Exception e e))]
       (is (= "unknown repos in request: nope" (ex-message e)))
       (is (= {:unknown ["nope"]} (ex-data e))))))
@@ -52,6 +53,8 @@
   (let [e (fn [v] {:name "jolt-lang/jolt" :project "github-action"
                    :extra {:type "jolt-env-pin"} :latest-version v})]
     (is (= "0.8.32" (bump/jolt-target {:bump [(e "v0.8.9") (e "v0.8.32")]})))
+    (is (= "1.0" (bump/jolt-target {:bump [(e "v1.0") (e "v0.9.9")]})))
+    (is (= "1.0" (bump/jolt-target {:bump [(e "v0.9.9") (e "v1.0")]})))
     (is (nil? (bump/jolt-target {:bump []})))
     (is (nil? (bump/jolt-target {:bump [{:name "jolt-lang/nrepl" :latest-version "v0.4.6"}]}))))
   (is (= "0.8.32" (bump/jolt-target (bump/classify (report))))))
