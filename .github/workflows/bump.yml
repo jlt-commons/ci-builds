@@ -35,7 +35,7 @@ concurrency:
 env:
   TOOLS_JOLT_VERSION: ${{ vars.TOOLS_JOLT_VERSION || '0.8.28' }}
   # Pins the b12n-oss/yeesun commit the sweep runs.
-  YEESUN_SHA: 055a068eac25cf0ff18d59e6df2c244cde59f5d6
+  YEESUN_SHA: 9ffc3fccab87555e60e18c46b9034457929dcb4e
 
 jobs:
   plan:
