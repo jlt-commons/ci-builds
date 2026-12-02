@@ -264,7 +264,9 @@
     (is (= "no interval gate" (get-in r [:o "reason"])))))
 
 (deftest plan-schedule-writes-a-tried-key-with-the-retry-window
-  (let [r (plan-out {"EVENT" "schedule" "RETRY_HOURS" "3"})]
+  ;; The fake vnightly is from 2026-11-19, so lift the 48h age limit or the
+  ;; nightly drops out of the version set once that date is two days past.
+  (let [r (plan-out {"EVENT" "schedule" "RETRY_HOURS" "3" "NIGHTLY_MAX_AGE_HOURS" "1000000"})]
     (is (re-matches #"canary-tried-0\.8\.27-nightly-\d+-\d+" (get-in r [:o "tried_key"])))
     (is (= 0 (:rc r))))
   (testing "junk warns without echoing the value, and falls back to 6"
