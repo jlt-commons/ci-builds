@@ -12,6 +12,7 @@
 
  :tasks {test {:doc "Run every fleet.*-test namespace; exit 1 on any failure or error"
                :requires ([clojure.test :as t]
+                          [fleet.bump-test]
                           [fleet.canary-test]
                           [fleet.cli-test]
                           [fleet.collect-test]
@@ -22,7 +23,8 @@
                           [fleet.refresh-test]
                           [fleet.status-test]
                           [fleet.version-test])
-               :task (let [{:keys [fail error]} (t/run-tests 'fleet.canary-test
+               :task (let [{:keys [fail error]} (t/run-tests 'fleet.bump-test
+                                                             'fleet.canary-test
                                                              'fleet.cli-test
                                                              'fleet.collect-test
                                                              'fleet.deps-test
