@@ -1,0 +1,180 @@
+name: bump
+
+# ---------------------------------------------------------------------------
+# The daily bump sweep. yeesun (an antq fork that understands Jolt pins) runs
+# over every repo opted in under "bump" in fleet.json and opens one reviewed
+# pull request per repo. It never merges anything. With an empty "bump" map the
+# plan job emits [] and the bump job is skipped.
+#
+# A hand-run (workflow_dispatch) is a dry run unless dry-run is unticked.
+# Scheduled runs always write.
+# ---------------------------------------------------------------------------
+
+on:
+  schedule:
+    # Daily at an odd minute, after the night's canary ticks.
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: "Repos to sweep, blank for all opted-in repos"
+        type: string
+        default: ""
+      dry-run:
+        description: "Dry run: print what would change, push nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+
+env:
+  TOOLS_JOLT_VERSION: ${{ vars.TOOLS_JOLT_VERSION || '0.8.28' }}
+  # Pins the b12n-oss/yeesun commit the sweep runs.
+  YEESUN_SHA: 9ffc3fccab87555e60e18c46b9034457929dcb4e
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      repos: ${{ steps.plan.outputs.repos }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: jlt-commons/setup-jolt@v1
+        with:
+          version: ${{ env.TOOLS_JOLT_VERSION }}
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ~/.jolt/gitlibs
+          key: jolt-gitlibs-${{ hashFiles('deps.edn') }}
+
+      # jolt.yaml loads libyaml, which the runner image carries today. Say so
+      # explicitly so an image change cannot break the tools silently.
+      - run: |
+          dpkg -s libyaml-0-2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y libyaml-0-2; }
+
+      # Only stdout's single JSON line goes into the output. Anything jolt
+      # prints to stderr stays in the log.
+      - name: Choose the repos to sweep
+        id: plan
+        env:
+          REPOS: ${{ inputs.repos }}
+        run: |
+          set -euo pipefail
+          repos="$(jolt fleet:bump-repos)"
+          echo "repos=$repos" >> "$GITHUB_OUTPUT"
+
+  bump:
+    needs: plan
+    if: needs.plan.outputs.repos != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        repo: ${{ fromJSON(needs.plan.outputs.repos) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read the fleet status
+        run: |
+          set -euo pipefail
+          git fetch origin status
+          git show origin/status:status.json > "$RUNNER_TEMP/status.json"
+
+      - uses: jlt-commons/setup-jolt@v1
+        with:
+          version: ${{ env.TOOLS_JOLT_VERSION }}
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ~/.jolt/gitlibs
+          key: jolt-gitlibs-${{ hashFiles('deps.edn') }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: DeLaGuardo/setup-clojure@13.4
+        with:
+          cli: latest
+
+      - run: |
+          dpkg -s libyaml-0-2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y libyaml-0-2; }
+
+      # Fetch antq before any auth header exists.
+      - name: Fetch yeesun
+        run: |
+          set -euo pipefail
+          # From a neutral directory, so this repo's deps.edn is not merged in.
+          cd "$RUNNER_TEMP"
+          clojure -Sdeps "{:aliases {:yeesun {:replace-deps {io.github.b12n-oss/yeesun {:git/sha \"$YEESUN_SHA\"}} :replace-paths []}}}" -A:yeesun -P
+
+      - name: Mint the write token
+        id: write
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: jlt-commons
+          repositories: ${{ matrix.repo }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Mint the read token
+        id: read
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: jlt-commons
+          permission-contents: read
+
+      - name: Bot identity
+        env:
+          GH_TOKEN: ${{ steps.write.outputs.token }}
+          APP_SLUG: ${{ steps.write.outputs.app-slug }}
+        run: |
+          set -euo pipefail
+          BOT_LOGIN="${APP_SLUG}[bot]"
+          BOT_ID="$(gh api "/users/$BOT_LOGIN" --jq .id)"
+          echo "BOT_LOGIN=$BOT_LOGIN" >> "$GITHUB_ENV"
+          echo "BOT_ID=$BOT_ID" >> "$GITHUB_ENV"
+
+      # The mask goes in before the value reaches $GITHUB_ENV, and nothing here
+      # echoes a token or a header.
+      - name: Build the git auth headers
+        env:
+          WRITE_TOKEN: ${{ steps.write.outputs.token }}
+          READ_TOKEN: ${{ steps.read.outputs.token }}
+        run: |
+          set -euo pipefail
+          for pair in "WRITE_AUTH:$WRITE_TOKEN" "READ_AUTH:$READ_TOKEN"; do
+            name="${pair%%:*}"
+            token="${pair#*:}"
+            b64="$(printf 'x-access-token:%s' "$token" | base64 -w0)"
+            h="AUTHORIZATION: basic $b64"
+            echo "::add-mask::$b64"
+            echo "::add-mask::$h"
+            echo "$name=$h" >> "$GITHUB_ENV"
+          done
+
+      - name: Bump ${{ matrix.repo }}
+        env:
+          GH_TOKEN: ${{ steps.write.outputs.token }}
+          STATUS_JSON: ${{ runner.temp }}/status.json
+          DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry-run }}
+          REPO: ${{ matrix.repo }}
+        run: jolt fleet:bump "$REPO"

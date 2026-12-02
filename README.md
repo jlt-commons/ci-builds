@@ -28,6 +28,9 @@ project. `canary` runs `fan-out` on a schedule against the versions worth
 watching, writes the results to the dashboard's data and keeps one issue open
 while jolt breaks something.
 
+`bump` is the one part that writes to other repositories. It opens a pull
+request that updates a project's dependencies, and it never merges one.
+
 Reusing each project's real gate matters. `raygui-jlt` needs raylib natives,
 `glitter-uikit` needs AppKit and GTK4, `glitter-gl` needs a GL context under
 Xvfb. `raylib-ios` is the odd one: its real target is a phone, which no runner
@@ -134,6 +137,66 @@ jolt.
 The tools run on their own jolt, `vars.TOOLS_JOLT_VERSION` (default `0.8.28`),
 pinned in the workflows and never the jolt under test. A release published
 overnight must not change the thing that measures releases.
+
+### bump
+
+`bump` runs daily at 05:23 UTC and opens one pull request per opted-in project
+with newer dependency versions. It runs [yeesun](https://github.com/b12n-oss/yeesun),
+b12n-oss's fork of antq, in `--jolt` mode to report what is outdated and to
+rewrite the files. The workflow pins the yeesun commit with `YEESUN_SHA`.
+
+Projects opt in under `bump` in `fleet.json`, each with the logins to request
+as reviewers:
+
+```json
+"bump": {"glitter": {"reviewers": ["some-login"]}}
+```
+
+There is no default reviewer. A project with missing, empty or blank
+`reviewers` is skipped and the run says why. The file ships as `"bump": {}`,
+which makes the whole sweep a no-op.
+
+A project is skipped, with a reason, when:
+
+- it is archived.
+- its default branch has no ruleset that requires at least one approving
+  review and re-requires it after a push, by dismissing stale reviews or by
+  requiring approval of the last push. The bot pushes to `antq/bump` and asks
+  the reviewers again each time it refreshes the pull request, so without that
+  rule an earlier approval would carry over to code nobody read.
+- `antq/bump` has commits from anyone but the bot, or its last pull request
+  was closed without merging. Deleting the branch re-enables the project.
+- yeesun found something to bump but couldn't rewrite any of it. The reason
+  names each pin, with its file and versions, so it can be updated by hand.
+
+It fails, rather than skips, when `antq/bump` exists but GitHub can't compare it
+with the default branch.
+
+Otherwise the sweep clones the project and runs yeesun, then checks which files
+were really rewritten. It commits as the App bot, pushes with
+`--force-with-lease`, and opens the pull request or refreshes the one that is
+open. The Jolt runtime pin moves only when the canary's latest cell for the
+project passed at that Jolt version. If it didn't, the pin is held and the pull
+request body says why.
+
+The body lists what was bumped and in which file, what yeesun couldn't rewrite,
+what Jolt mode held back, and what couldn't be checked. It also says that green
+CI is not approval.
+
+Run by hand from the Actions tab, `bump` takes two inputs: `repos`, where blank
+means every opted-in project, and `dry-run`, which defaults to true. A hand run
+therefore changes nothing until `dry-run` is unticked. Scheduled runs always
+write.
+
+The write token comes from the jlt-commons-ci App and is scoped to the one
+project being swept. A second, read-only token fetches dependencies. yeesun
+runs without the target's code on its classpath, and child processes don't see
+either token except for the one header a step needs. The App needs Contents,
+Pull requests and Workflows write.
+
+Locally, `jolt fleet:bump-repos` prints the repos to sweep (env `FLEET_JSON`,
+`REPOS`) and `jolt fleet:bump <repo>` runs one. `jolt tasks` lists the
+environment each one reads.
 
 ## Dependency graph
 
