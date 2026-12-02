@@ -120,3 +120,110 @@
           {:bump? false
            :reason (str "canary at jolt " target ": " (or result "no result yet"))}))
       {:bump? false :reason "not in the canary fleet, so the Jolt pin stays"})))
+
+;;; ------------------------------------------------- review rule, branch
+
+(defn review-rule-ok?
+  "True when the branch rules (the body of GET repos/{o}/{r}/rules/branches/
+  {branch}) hold a pull_request rule that needs at least one approval and
+  either dismisses stale reviews on push or wants approval of the last push.
+  Classic branch protection isn't visible there and doesn't count."
+  [rules]
+  (boolean
+   (some (fn [{:keys [type parameters]}]
+           (and (= "pull_request" type)
+                (>= (or (:required_approving_review_count parameters) 0) 1)
+                (or (true? (:dismiss_stale_reviews_on_push parameters))
+                    (true? (:require_last_push_approval parameters)))))
+         rules)))
+
+(defn branch-action
+  "What the sweep does with antq/bump: :create, :refresh (with the open PR's
+  number) or :skip (with a reason). A branch whose latest PR was closed
+  unmerged, or that carries a commit from anyone but the bot, is left alone."
+  [{:keys [branch-exists? latest-pr commit-logins bot-login]}]
+  (let [closed-unmerged? (and latest-pr
+                              (= "closed" (:state latest-pr))
+                              (nil? (:merged_at latest-pr)))]
+    (cond
+      (and branch-exists? closed-unmerged?)
+      {:action :skip :pr-number (:number latest-pr)
+       :reason (str "bump PR #" (:number latest-pr)
+                    " was closed without merging; delete antq/bump to re-enable")}
+
+      (and branch-exists? (some #(not= bot-login %) commit-logins))
+      {:action :skip :pr-number nil
+       :reason "antq/bump has commits from someone other than the bot"}
+
+      (and latest-pr (= "open" (:state latest-pr)))
+      {:action :refresh :pr-number (:number latest-pr) :reason nil}
+
+      :else
+      {:action :create :pr-number nil :reason nil})))
+
+;;; ------------------------------------------------------------- PR text
+
+(def pr-title "Bump Jolt deps")
+
+(def ^:private opening
+  "Opened by the ci-builds bump sweep. It never merges. If you push to antq/bump, the sweep stops refreshing it. If you close this PR without merging, the sweep leaves this repo alone until the branch is deleted.")
+
+(def ^:private closing
+  "Green CI here means this project's checks passed on these versions. It doesn't mean the bump is safe to merge. The reviewer decides.")
+
+(defn- github-repo-url
+  "https://github.com/o/r for a GitHub remote URL (https or git@ form, with or
+  without .git), else nil."
+  [url]
+  (when (string? url)
+    (let [u (-> url
+                (str/replace #"^git@github\.com:" "https://github.com/")
+                (str/replace #"/+$" "")
+                (str/replace #"\.git$" ""))]
+      (when (re-find #"^https://github\.com/[^/]+/[^/]+$" u) u))))
+
+(defn- changes-cell [{:keys [name version latest-version changes-url extra]}]
+  (cond
+    (not (str/blank? changes-url)) changes-url
+    :else
+    (if-let [repo (github-repo-url (:url extra))]
+      (let [fix (if (= "jolt-lang/jolt" name) #(str "v" (strip-v %)) str)]
+        (str repo "/compare/" (fix version) "..." (fix latest-version)))
+      "-")))
+
+(defn- bumped-table [bumped]
+  (str "| dep | from | to | changes |\n| --- | --- | --- | --- |\n"
+       (str/join "\n"
+                 (map (fn [e]
+                        (str "| " (:name e) " | " (:version e) " | " (:latest-version e)
+                             " | " (changes-cell e) " |"))
+                      bumped))))
+
+(defn- not-bumped-bullet [{:keys [name version latest-version type]}]
+  (if (= "git-sha" type)
+    (str "- " name ": newer commits exist (pinned by sha, so the sweep leaves it)")
+    (str "- " name ": " version " → " latest-version " (" type ", held back in Jolt mode)")))
+
+(defn pr-body
+  "The pull request body, markdown. bumped, held and unresolved are classified
+  report entries (the caller drops jolt-lang/jolt from bumped when the pin is
+  held), pin is the pin-decision and target the Jolt version in play."
+  [{:keys [bumped held unresolved pin target]}]
+  (let [held (filter #(not= (:version %) (:latest-version %)) held)]
+    (str/join
+     "\n\n"
+     (cond-> [opening
+              (str "### Bumped\n\n" (bumped-table bumped))]
+       target
+       (conj (str "### Jolt\n\n"
+                  (if (:bump? pin)
+                    (str "Jolt pin moved to " target
+                         "; the fleet canary passed at that version (https://jlt-commons.github.io/fleet/).")
+                    (str "Jolt pin not moved: " (:reason pin) "."))))
+       (seq held)
+       (conj (str "### Not bumped\n\n" (str/join "\n" (map not-bumped-bullet held))))
+       (seq unresolved)
+       (conj (str "### Couldn't check\n\n"
+                  (str/join "\n" (map #(str "- " (:name %)) unresolved))))
+       true
+       (conj closing)))))
