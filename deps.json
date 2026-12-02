@@ -428,12 +428,12 @@
       "dep" : "jolt-lang/jolt-crypto",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.0",
-      "sha" : "e6981b853adc543120b785a0c29b6d7d6a10f0fe",
-      "state" : "behind",
-      "tag" : "v0.2.0"
+      "resolved" : "v0.5.0",
+      "sha" : "94b981cd0ece72d959140d105f4964065f27a4c7",
+      "state" : "current",
+      "tag" : "v0.5.0"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jolt-lang/http-client"
   }, {
     "dep" : "jolt-lang/jolt-crypto",
@@ -470,8 +470,8 @@
       "dep" : "io.github.jolt-lang/db",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.4.13",
-      "sha" : "8a8041b5f8f2c1f15bc93b96ed882cf47eb6acb0",
+      "resolved" : "v0.5.1",
+      "sha" : "ba227db51fdf6f7a6ee2d4455e5c3f581420ca53",
       "state" : "behind",
       "tag" : null
     } ],
@@ -884,20 +884,20 @@
       "dep" : "jolt-lang/multipart",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "ca51dd47aff27dac3cc09557682e82ec63720310",
-      "state" : "behind",
-      "tag" : "v0.1.1"
+      "resolved" : "v0.1.3",
+      "sha" : "4c9326ab7a88d4551f20c77b4135bfde4d6308a5",
+      "state" : "current",
+      "tag" : "v0.1.3"
     }, {
       "dep" : "jolt-lang/multipart",
       "path" : [ "aliases", "bhctest", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "ca51dd47aff27dac3cc09557682e82ec63720310",
-      "state" : "behind",
-      "tag" : "v0.1.1"
+      "resolved" : "v0.1.3",
+      "sha" : "4c9326ab7a88d4551f20c77b4135bfde4d6308a5",
+      "state" : "current",
+      "tag" : "v0.1.3"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jolt-lang/http-client"
   }, {
     "dep" : "jolt-lang/multipart",
@@ -1054,12 +1054,12 @@
       "dep" : "jolt-lang/time",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.19",
-      "sha" : "5104b050e331ff4fadd7488c958bf121ca5c91d9",
-      "state" : "behind",
+      "resolved" : "v0.0.20",
+      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/aws-api-jolt"
   }, {
     "dep" : "io.github.jolt-lang/time",
@@ -1082,12 +1082,12 @@
       "dep" : "io.github.jolt-lang/time",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.19",
-      "sha" : "5104b050e331ff4fadd7488c958bf121ca5c91d9",
-      "state" : "behind",
+      "resolved" : "v0.0.20",
+      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/docs-engine"
   }, {
     "dep" : "jolt-lang/time",
@@ -1118,12 +1118,12 @@
       "dep" : "io.github.jolt-lang/time",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.19",
-      "sha" : "5104b050e331ff4fadd7488c958bf121ca5c91d9",
-      "state" : "behind",
+      "resolved" : "v0.0.20",
+      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter"
   }, {
     "dep" : "io.github.jolt-lang/time",
@@ -1188,12 +1188,12 @@
       "dep" : "io.github.jolt-lang/time",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.19",
-      "sha" : "5104b050e331ff4fadd7488c958bf121ca5c91d9",
-      "state" : "behind",
+      "resolved" : "v0.0.20",
+      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/uikit-demo"
   }, {
     "dep" : "io.github.jolt-lang/time",
@@ -1308,7 +1308,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-12-02T00:16:23Z",
+  "generated_at" : "2026-12-02T21:59:12Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1332,8 +1332,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/augur",
     "latest" : {
-      "sha" : "325503f56be8833e7975332d7d39da1ddc181c70",
-      "tag" : "v0.26.0"
+      "sha" : "f1b03680dbc1530a9fa5a47914a0816a48d3f13f",
+      "tag" : "v0.27.0"
     },
     "name" : "augur",
     "org" : "jlt-commons",
@@ -1364,7 +1364,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/aws-api-jolt",
     "latest" : {
-      "sha" : "365cf75e6b1d142bb6b99d7b5777584789319ef2",
+      "sha" : "ea67165e047d7623b950e46f63543a7ecde6e403",
       "tag" : null
     },
     "name" : "aws-api-jolt",
@@ -1572,7 +1572,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/glitter",
     "latest" : {
-      "sha" : "637637cb413700a4022e3de3d9919fd36b807ab6",
+      "sha" : "231587a64790f4bc18f7e82b035957116df385cf",
       "tag" : null
     },
     "name" : "glitter",
@@ -1796,7 +1796,7 @@
     "has_deps" : false,
     "id" : "jlt-commons/jolt-skills",
     "latest" : {
-      "sha" : "355e179d9df595a442c41e1e1dfd235b0455ed27",
+      "sha" : "88d5c3a0d7e0be39fd7bdc1662739db867571d8b",
       "tag" : null
     },
     "name" : "jolt-skills",
@@ -2052,7 +2052,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/uikit-demo",
     "latest" : {
-      "sha" : "694921c2f4c674bd324949156604370c4240512b",
+      "sha" : "ab8dfc020fa283797b961ffb9c1343ba4471496d",
       "tag" : null
     },
     "name" : "uikit-demo",
@@ -2068,7 +2068,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/upbge-jolt",
     "latest" : {
-      "sha" : "d15d02a40c0ec46627f85780ac0c27a53dce8ad9",
+      "sha" : "856037b8c70fa1844c4938d3373612dad0dc87cd",
       "tag" : null
     },
     "name" : "upbge-jolt",
@@ -2148,8 +2148,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/db",
     "latest" : {
-      "sha" : "ba227db51fdf6f7a6ee2d4455e5c3f581420ca53",
-      "tag" : "v0.5.1"
+      "sha" : "8fe8b15ae8f58af967671b20ce6b1a3444d4d4b4",
+      "tag" : "v0.5.2"
     },
     "name" : "db",
     "org" : "jolt-lang",
@@ -2164,8 +2164,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/doltera",
     "latest" : {
-      "sha" : "25d9840900fbcc037d5a04a89de78b8832517e93",
-      "tag" : "v0.2.1"
+      "sha" : "7431403c79f7bd05ce1522ae08c5f22157066dd7",
+      "tag" : "v0.3.0"
     },
     "name" : "doltera",
     "org" : "jolt-lang",
@@ -2388,8 +2388,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/http-client",
     "latest" : {
-      "sha" : "abd09192607fa5867e6bf5aae0dc50a39f0e790e",
-      "tag" : "v0.1.11"
+      "sha" : "d3572c3020718f3ca7e61687e417d5149bf44e46",
+      "tag" : "v0.1.12"
     },
     "name" : "http-client",
     "org" : "jolt-lang",
@@ -2436,8 +2436,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/jolt-fressian",
     "latest" : {
-      "sha" : "2cae99751bd6a0a2e32dd54e9af8f5c93cef0519",
-      "tag" : null
+      "sha" : "60d836f5c450b5186005e0ac27a71d1f31898abe",
+      "tag" : "v0.1.1"
     },
     "name" : "jolt-fressian",
     "org" : "jolt-lang",
