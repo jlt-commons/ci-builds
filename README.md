@@ -166,6 +166,8 @@ A project is skipped, with a reason, when:
   rule an earlier approval would carry over to code nobody read.
 - `antq/bump` has commits from anyone but the bot, or its last pull request
   was closed without merging. Deleting the branch re-enables the project.
+- yeesun found something to bump but couldn't rewrite any of it. The reason
+  names each pin, with its file and versions, so it can be updated by hand.
 
 It fails, rather than skips, when `antq/bump` exists but GitHub can't compare it
 with the default branch.

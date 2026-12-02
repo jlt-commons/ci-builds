@@ -296,6 +296,13 @@
     (is (= :no-change (:outcome res)))
     (is (nil? (find-sh calls #(some #{"commit"} %))))))
 
+(deftest bump-repo-nothing-rewritten-is-skipped-test
+  (let [[res calls] (run-bump {:porcelain "" :after (report)})]
+    (is (= :skipped (:outcome res)))
+    (is (str/starts-with? (:reason res) "antq couldn't rewrite any pin, update by hand: "))
+    (is (str/includes? (:reason res) "jolt-lang/jolt in .github/workflows/ci.yml: 0.8.27 \u2192 0.8.32"))
+    (is (nil? (find-sh calls #(some #{"commit"} %))))))
+
 (deftest bump-repo-antq-crash-test
   (let [[res _] (run-bump {:report-exit 2})]
     (is (= :failed (:outcome res)))

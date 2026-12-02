@@ -213,6 +213,12 @@
 (defn- not-rewritten-bullet [e]
   (str "- " (:name e) " in " (file-cell e) ": " (:version e) " \u2192 " (to-cell e)))
 
+(defn- stuck-reason
+  "The :skipped reason when antq found bumps but rewrote none of them."
+  [not-rewritten]
+  (str "antq couldn't rewrite any pin, update by hand: "
+       (str/join "; " (map #(subs (not-rewritten-bullet %) 2) not-rewritten))))
+
 (defn- not-bumped-bullet [{:keys [name version latest-version type]}]
   (if (= "git-sha" type)
     (str "- " name ": newer commits exist (pinned by sha, so the sweep leaves it)")
@@ -420,7 +426,10 @@
                        (when-not (zero? exit)
                          (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))
                        (not (str/blank? out))))
-        _    (when-not dirty (finish! {:outcome :no-change :reason nil}))
+        _    (when-not dirty
+               (finish! (if (seq not-rewritten)
+                          {:outcome :skipped :reason (stuck-reason not-rewritten)}
+                          {:outcome :no-change :reason nil})))
         _    (when (empty? bumped)
                (finish! {:outcome :failed
                          :reason "antq changed files but the report lists nothing to bump"}))
