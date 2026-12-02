@@ -8,7 +8,10 @@
   not be resolved, and deciding whether the Jolt pin itself may move. The Jolt
   pin only moves to a version the canary has already passed for that
   repository."
-  (:require [clojure.string :as str]))
+  (:require [babashka.process :as p]
+            [cheshire.core :as json]
+            [clojure.string :as str]
+            [fleet.github :as github]))
 
 ;;; ------------------------------------------------------------- config
 
@@ -227,3 +230,170 @@
                   (str/join "\n" (map #(str "- " (:name %)) unresolved))))
        true
        (conj closing)))))
+
+;;; ---------------------------------------------------------- bump-repo!
+
+(defn sh
+  "Run a command in dir (nil for the current directory) with extra
+  environment variables. Returns {:exit :out :err}; never throws on a non-zero
+  exit."
+  [dir env & args]
+  (let [{:keys [exit out err]} (apply p/sh {:dir dir :extra-env env} args)]
+    {:exit exit :out out :err err}))
+
+(def ^:private skip-no-rule
+  "default branch has no ruleset requiring an approving review that is re-required on push")
+
+(defn- finish!
+  "End bump-repo! early with result (bump-repo! adds the repo)."
+  [result]
+  (throw (ex-info "bump-repo! finished" {::result result})))
+
+(defn- step
+  "Run f. Any exception other than finish! becomes a :failed result naming
+  the step."
+  [what f]
+  (try
+    (f)
+    (catch Exception e
+      (if (::result (ex-data e))
+        (throw e)
+        (finish! {:outcome :failed
+                  :reason (str what " failed: " (or (ex-message e) (str e)))})))))
+
+(defn- tail-lines [s n]
+  (str/join "\n" (take-last n (str/split-lines (str/trim (str s))))))
+
+(defn- run-antq!
+  "Run antq via ctx's :sh in dir. Exit 0 and 1 are fine (1 means there were
+  outdated deps); anything else fails the step."
+  [{:keys [sh antq-cmd read-env]} dir extra-args]
+  (let [{:keys [exit err] :as r} (apply sh dir read-env (concat antq-cmd extra-args))]
+    (when-not (contains? #{0 1} exit)
+      (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))
+    r))
+
+(defn- parse-report [{:keys [out]}]
+  (let [line (last (str/split-lines (str/trim (str out))))]
+    (when-not (str/starts-with? (str line) "[")
+      (throw (ex-info "stdout does not end with a JSON array" {})))
+    (let [report (json/parse-string line true)]
+      (when-not (sequential? report)
+        (throw (ex-info "stdout does not end with a JSON array" {})))
+      report)))
+
+(defn- check-branch
+  "The branch-action for antq/bump. Only a 404 from the compare call means the
+  branch is absent. Any other error propagates, because branch-action reads an
+  empty commit list as no foreign commits."
+  [{:keys [gh owner bot]} repo default]
+  (let [base      (str "repos/" owner "/" repo)
+        latest-pr (first ((:get-json gh) (str base "/pulls?head=" owner ":antq/bump&state=all")))
+        compared  (try {:found ((:get-json gh) (str base "/compare/" default "...antq/bump"))}
+                       (catch Exception e
+                         (if (= 404 (github/status-of e)) {:found nil} (throw e))))
+        exists?   (some? (:found compared))]
+    (branch-action {:branch-exists? exists?
+                    :latest-pr      latest-pr
+                    :commit-logins  (mapv #(get-in % [:author :login]) (:commits (:found compared)))
+                    :bot-login      (:login bot)})))
+
+(defn- open-pr!
+  "Create the PR and request reviewers. A reviewer failure after the PR exists
+  still reports :opened, so the PR isn't lost behind a failure. A failure
+  between the push and this call leaves antq/bump pushed with only bot commits
+  and no open PR, and the next run takes :create and recovers."
+  [{:keys [gh owner config]} repo default body]
+  (let [base (str "repos/" owner "/" repo "/pulls")
+        pr   ((:post-json gh) base {:title pr-title :head "antq/bump" :base default :body body})]
+    (try
+      ((:post-json gh) (str base "/" (:number pr) "/requested_reviewers")
+                       {:reviewers (:reviewers (get config repo))})
+      {:outcome :opened :reason nil :pr-url (:html_url pr)}
+      (catch Exception e
+        {:outcome :opened
+         :reason  (str "PR opened but requesting reviewers failed: " (or (ex-message e) (str e)))
+         :pr-url  (:html_url pr)}))))
+
+(defn- bump!
+  [{:keys [gh sh owner config status bot write-env work-dir dry-run?] :as ctx} repo]
+  (let [conf (get config repo)
+        _    (when (:error conf) (finish! {:outcome :skipped :reason (:error conf)}))
+        base (str "repos/" owner "/" repo)
+        default (step "reading the repository"
+                      #(:default_branch ((:get-json gh) base)))
+        rules (step "reading the branch rules"
+                    #((:get-json gh) (str base "/rules/branches/" default)))
+        _    (when-not (review-rule-ok? rules)
+               (finish! {:outcome :skipped :reason skip-no-rule}))
+        act  (step "checking antq/bump" #(check-branch ctx repo default))
+        _    (when (= :skip (:action act))
+               (finish! {:outcome :skipped :reason (:reason act)}))
+        dir  (str work-dir "/" repo)
+        _    (step "git clone"
+                   #(let [{:keys [exit err]}
+                          (sh nil write-env "git" "clone" "--depth" "1" "--branch" default
+                              (str "https://github.com/" owner "/" repo) dir)]
+                      (when-not (zero? exit)
+                        (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
+        classified (step "antq report"
+                         #(classify (parse-report (run-antq! ctx dir ["--jolt" "--reporter=json"]))))
+        target (jolt-target classified)
+        pin    (pin-decision status repo target)
+        bumped (cond->> (:bump classified)
+                 (not (:bump? pin)) (remove #(= "jolt-lang/jolt" (:name %))))
+        _    (step "antq upgrade"
+                   #(run-antq! ctx dir
+                               (cond-> ["--jolt" "--upgrade" "--force" "--reporter=json"]
+                                 (not (:bump? pin)) (conj "--exclude=jolt-lang/jolt"))))
+        dirty (step "git status"
+                    #(let [{:keys [exit out err]} (sh dir {} "git" "status" "--porcelain")]
+                       (when-not (zero? exit)
+                         (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))
+                       (not (str/blank? out))))
+        _    (when-not dirty (finish! {:outcome :no-change :reason nil}))
+        {:keys [login id]} bot
+        _    (step "git commit"
+                   #(let [{:keys [exit err]}
+                          (sh dir {} "git" "-c" (str "user.name=" login)
+                              "-c" (str "user.email=" id "+" login "@users.noreply.github.com")
+                              "commit" "-am" "Bump Jolt deps")]
+                      (when-not (zero? exit)
+                        (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
+        body (pr-body {:bumped bumped :held (:held classified)
+                       :unresolved (:unresolved classified) :pin pin :target target})]
+    (when dry-run?
+      (println (:out (sh dir {} "git" "show" "--stat" "HEAD")))
+      (println (:out (sh dir {} "git" "show" "--format=" "HEAD")))
+      (println body)
+      (finish! {:outcome :dry-run :reason nil}))
+    (step "git push"
+          #(let [{:keys [exit err]}
+                 (sh dir write-env "git" "push" "--force" "origin" "HEAD:refs/heads/antq/bump")]
+             (when-not (zero? exit)
+               (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
+    (if (= :create (:action act))
+      (step "opening the pull request" #(open-pr! ctx repo default body))
+      (step "refreshing the pull request"
+            #(let [pr ((:patch-json gh) (str base "/pulls/" (:pr-number act))
+                                        {:title pr-title :body body})]
+               {:outcome :refreshed :reason nil :pr-url (:html_url pr)})))))
+
+(defn bump-repo!
+  "Run one repository through the bump sweep: check the review rule and the
+  antq/bump branch, clone, run antq, push antq/bump and open or refresh the
+  PR. Returns {:repo :outcome :reason :pr-url}, outcome one of :skipped
+  :no-change :dry-run :opened :refreshed :failed. It never throws and the PR
+  is left for a person to review.
+
+  ctx: :gh (client with the repo-scoped write token), :sh (fn of dir env & args,
+  default sh), :owner, :config, :status, :bot {:login :id}, :antq-cmd,
+  :write-env, :read-env, :work-dir, :dry-run?."
+  [ctx repo]
+  (let [ctx (update ctx :sh #(or % sh))
+        res (try
+              (bump! ctx repo)
+              (catch Throwable e
+                (or (::result (ex-data e))
+                    {:outcome :failed :reason (str "unexpected: " (or (ex-message e) (str e)))})))]
+    (into {:repo repo :reason nil :pr-url nil} res)))

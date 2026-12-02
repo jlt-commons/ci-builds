@@ -1,7 +1,8 @@
 (ns fleet.bump-test
   "The bump sweep's pure parts: config, report classification and the Jolt
   pin decision. The report fixture is the antq fork's recording."
-  (:require [clojure.string :as str]
+  (:require [cheshire.core :as json]
+            [clojure.string :as str]
             [clojure.test :refer [are deftest is]]
             [fleet.bump :as bump]
             [fleet.refresh :as refresh]))
@@ -137,3 +138,175 @@
     (is (str/includes? (row "git@github.com:o/r.git") "https://github.com/o/r/compare/v1...v2"))
     (is (str/includes? (row "https://github.com/o/r.git") "https://github.com/o/r/compare/v1...v2"))
     (is (str/includes? (row "https://gitlab.com/o/r") "| x/y | v1 | v2 | - |"))))
+
+;;; ------------------------------------------------------- bump-repo!
+
+(def ^:private ok-rules
+  [{:type "pull_request"
+    :parameters {:required_approving_review_count 1 :dismiss_stale_reviews_on_push true}}])
+
+(defn- http-error [status] (ex-info (str "HTTP " status) {:status status}))
+
+(defn- fake-ctx
+  "A ctx over fakes. opts override: :rules, :pulls, :compare (a value or a fn
+  that throws), :report-exit, :porcelain, :status, :dry-run?. Returns
+  [ctx calls] where calls is an atom of [:gh verb path data] / [:sh dir env args]."
+  [& [{:keys [rules pulls compare report-exit porcelain dry-run?] canary :status
+       :or {rules ok-rules pulls [] report-exit 0 porcelain " M deps.edn\n"
+            compare (fn [] (throw (http-error 404)))}}]]
+  (let [calls (atom [])
+        rec   (fn [& c] (swap! calls conj (vec c)))
+        gh    {:get-json
+               (fn [path]
+                 (rec :gh :get path)
+                 (cond
+                   (str/ends-with? path "/rules/branches/main") rules
+                   (str/includes? path "/pulls?head=") pulls
+                   (str/includes? path "/compare/") (if (fn? compare) (compare) compare)
+                   :else {:default_branch "main"}))
+               :post-json  (fn [path data] (rec :gh :post path data)
+                             (if (str/ends-with? path "/pulls")
+                               {:number 12 :html_url "https://github.com/o/ebb/pull/12"}
+                               {}))
+               :patch-json (fn [path data] (rec :gh :patch path data)
+                             {:number 7 :html_url "https://github.com/o/ebb/pull/7"})}
+        sh    (fn [dir env & args]
+                (rec :sh dir env (vec args))
+                (let [a (vec args)]
+                  (cond
+                    (and (= "git" (first a)) (= "status" (second a))) {:exit 0 :out porcelain :err ""}
+                    (some #{"--upgrade"} a) {:exit 0 :out "log\n[]" :err ""}
+                    (some #{"--reporter=json"} a)
+                    {:exit report-exit :out (str "noise\n" (json/generate-string (report))) :err "e1\ne2"}
+                    :else {:exit 0 :out "" :err ""})))]
+    [{:gh gh :sh sh :owner "o"
+      :config {"ebb" {:reviewers ["alice" "bob"]}}
+      :status (or canary (status))
+      :bot {:login "ci-bot" :id 99}
+      :antq-cmd ["antq"] :write-env {"W" "1"} :read-env {"R" "1"}
+      :work-dir "/w" :dry-run? dry-run?}
+     calls]))
+
+(defn- sh-calls [calls] (filter #(= :sh (first %)) @calls))
+(defn- gh-calls [calls] (filter #(= :gh (first %)) @calls))
+(defn- find-sh [calls pred] (first (filter #(pred (nth % 3)) (sh-calls calls))))
+
+(defn- with-out-str-result
+  "Call f with stdout swallowed, return its value."
+  [f]
+  (let [r (atom nil)]
+    (with-out-str (reset! r (f)))
+    @r))
+
+(defn- run-bump [opts]
+  (let [[ctx calls] (fake-ctx opts)
+        res (with-out-str-result #(bump/bump-repo! ctx "ebb"))]
+    [res calls]))
+
+(deftest bump-repo-opens-pr-test
+  (let [[res calls] (run-bump {})
+        post (first (filter #(and (= :post (second %)) (str/ends-with? (nth % 2) "/pulls")) @calls))
+        rev  (first (filter #(str/ends-with? (nth % 2) "/pulls/12/requested_reviewers") @calls))
+        push (find-sh calls #(= "push" (second %)))
+        upg  (find-sh calls #(some #{"--upgrade"} %))
+        ]
+    (is (= {:repo "ebb" :outcome :opened :reason nil :pr-url "https://github.com/o/ebb/pull/12"} res))
+    (is (= {:title bump/pr-title :head "antq/bump" :base "main"
+            :body (bump/pr-body
+                   (let [c (bump/classify (report))]
+                     {:bumped (:bump c) :held (:held c) :unresolved (:unresolved c)
+                      :pin {:bump? true :reason nil} :target "0.8.32"}))}
+           (nth post 3)))
+    (is (= {:reviewers ["alice" "bob"]} (nth rev 3)))
+    (is (some #{"--force"} (nth push 3)))
+    (is (some #{"HEAD:refs/heads/antq/bump"} (nth push 3)))
+    (is (= {"W" "1"} (nth push 2)))
+    (is (not (some #{"--exclude=jolt-lang/jolt"} (nth upg 3))))
+    (is (= "/w/ebb" (nth push 1)))
+    (is (some #{"https://github.com/o/ebb"} (nth (find-sh calls #(= "clone" (second %))) 3)))))
+
+(deftest bump-repo-no-ruleset-test
+  (let [[res calls] (run-bump {:rules []})]
+    (is (= :skipped (:outcome res)))
+    (is (= "default branch has no ruleset requiring an approving review that is re-required on push"
+           (:reason res)))
+    (is (empty? (sh-calls calls)))))
+
+(deftest bump-repo-config-error-test
+  (let [[ctx calls] (fake-ctx)
+        res (bump/bump-repo! (assoc ctx :config {"ebb" {:error "no reviewers in fleet.json bump.<repo>"}}) "ebb")]
+    (is (= :skipped (:outcome res)))
+    (is (= "no reviewers in fleet.json bump.<repo>" (:reason res)))
+    (is (empty? @calls))))
+
+(deftest bump-repo-dry-run-test
+  (let [[res calls] (run-bump {:dry-run? true})
+        out (with-out-str (bump/bump-repo! (first (fake-ctx {:dry-run? true})) "ebb"))]
+    (is (= :dry-run (:outcome res)))
+    (is (nil? (find-sh calls #(= "push" (second %)))))
+    (is (empty? (filter #(#{:post :patch} (second %)) (gh-calls calls))))
+    (is (some? (find-sh calls #(some #{"commit"} %))))
+    (is (str/includes? out "### Bumped"))))
+
+(deftest bump-repo-no-change-test
+  (let [[res calls] (run-bump {:porcelain ""})]
+    (is (= :no-change (:outcome res)))
+    (is (nil? (find-sh calls #(some #{"commit"} %))))))
+
+(deftest bump-repo-antq-crash-test
+  (let [[res _] (run-bump {:report-exit 2})]
+    (is (= :failed (:outcome res)))
+    (is (str/includes? (:reason res) "exit 2"))
+    (is (str/includes? (:reason res) "e2"))))
+
+(deftest bump-repo-pin-held-test
+  ;; the fixture canary fails glitter at the target version 0.8.32
+  (let [[ctx calls] (fake-ctx)
+        res  (bump/bump-repo! (assoc-in ctx [:config "glitter"] {:reviewers ["a"]}) "glitter")
+        upg  (find-sh calls #(some #{"--upgrade"} %))
+        post (first (filter #(and (= :post (second %)) (str/ends-with? (nth % 2) "/pulls")) @calls))
+        body (:body (nth post 3))]
+    (is (= :opened (:outcome res)))
+    (is (some #{"--exclude=jolt-lang/jolt"} (nth upg 3)))
+    (is (not (str/includes? body "| jolt-lang/jolt |")))
+    (is (str/includes? body "Jolt pin not moved"))))
+
+(deftest bump-repo-fails-closed-on-compare-error-test
+  (let [[res calls] (run-bump {:compare (fn [] (throw (http-error 500)))})]
+    (is (= :failed (:outcome res)))
+    (is (empty? (sh-calls calls)))))
+
+(deftest bump-repo-foreign-commits-skip-test
+  (let [[res calls] (run-bump {:compare {:commits [{:author {:login "ci-bot"}} {:author {:login "human"}}]}})]
+    (is (= :skipped (:outcome res)))
+    (is (empty? (sh-calls calls)))))
+
+(deftest bump-repo-refreshes-open-pr-test
+  (let [[res calls] (run-bump {:compare {:commits [{:author {:login "ci-bot"}}]}
+                           :pulls [{:number 7 :state "open" :merged_at nil}]})
+        patch (first (filter #(= :patch (second %)) @calls))]
+    (is (= :refreshed (:outcome res)))
+    (is (= "repos/o/ebb/pulls/7" (nth patch 2)))
+    (is (= #{:title :body} (set (keys (nth patch 3)))))))
+
+(deftest bump-repo-reviewer-failure-keeps-pr-test
+  (let [[ctx _] (fake-ctx)
+        gh (update (:gh ctx) :post-json
+                   (fn [f] (fn [path data]
+                             (if (str/ends-with? path "requested_reviewers")
+                               (throw (http-error 422))
+                               (f path data)))))
+        res (bump/bump-repo! (assoc ctx :gh gh) "ebb")]
+    (is (= :opened (:outcome res)))
+    (is (str/starts-with? (:reason res) "PR opened but requesting reviewers failed: "))
+    (is (= "https://github.com/o/ebb/pull/12" (:pr-url res)))))
+
+(deftest bump-repo-never-merges-test
+  (let [runs [{} {:rules []} {:dry-run? true} {:porcelain ""} {:report-exit 2}
+              {:compare {:commits [{:author {:login "ci-bot"}}]}
+               :pulls [{:number 7 :state "open" :merged_at nil}]}]
+        paths (for [o runs
+                    [_ _ path] (gh-calls (second (run-bump o)))]
+                path)]
+    (is (seq paths))
+    (is (every? #(not (str/ends-with? % "/merge")) paths))))
