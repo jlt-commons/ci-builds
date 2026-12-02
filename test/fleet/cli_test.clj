@@ -333,7 +333,7 @@
         s (str d "/status.json")]
     (spit s "{\"projects\":[]}")
     (merge {"FLEET_JSON" (bump-fleet-file) "GH_TOKEN" "tok" "STATUS_JSON" s
-            "BOT_LOGIN" "bot" "BOT_ID" "42" "YEESUN_SHA" "abc123"
+            "BOT_LOGIN" "bot" "BOT_ID" "42" "YEESUN_SHA" "abc1234"
             "WRITE_AUTH" "Authorization: basic W" "READ_AUTH" "Authorization: basic R"
             "RUNNER_TEMP" d}
            over)))
@@ -385,7 +385,7 @@
     (is (true? (:dry-run? c)))
     (is (= {"ebb" {:reviewers ["alice"]} "nobody" {:error "no reviewers in fleet.json bump.<repo>"}}
            (:config c)))
-    (is (= ["clojure" "-Sdeps" "{:deps {io.github.b12n-oss/yeesun {:git/sha \"abc123\"}}}"
+    (is (= ["clojure" "-Sdeps" "{:deps {io.github.b12n-oss/yeesun {:git/sha \"abc1234\"}}}"
             "-M" "-m" "antq.core"]
            (:antq-cmd c)))
     (is (= {"GIT_CONFIG_COUNT" "1"
@@ -426,3 +426,23 @@
   (let [r (run-bump ["ebb"] (bump-env) {:repo "ebb" :outcome :opened})]
     (is (not (str/includes? (str (:out r) (:err r)) "basic")))
     (is (not (str/includes? (str (:out r) (:err r)) "tok")))))
+
+(deftest bump-main-keeps-stdout-to-the-json-line
+  (let [res {:repo "ebb" :outcome :dry-run :reason nil :pr-url nil}
+        r (with-redefs [bump/bump-repo! (fn [_ _] (println "diff line 1") (println "PR body") res)]
+            (run #(cli/bump-main ["ebb"] (bump-env "DRY_RUN" "true") {:gh {}})))]
+    (is (= 0 (:rc r)))
+    (is (= 1 (count (str/split-lines (str/trim (:out r))))))
+    (is (= {"repo" "ebb" "outcome" "dry-run" "reason" nil "pr-url" nil}
+           (cheshire.core/parse-string (str/trim (:out r)))))
+    (is (str/includes? (:err r) "diff line 1"))
+    (is (str/includes? (:err r) "PR body"))))
+
+(deftest bump-main-rejects-a-malformed-yeesun-sha
+  (doseq [v ["main" "abc12" "ABCDEF1" (apply str (repeat 41 "a")) "abc1234\"}} x"]]
+    (let [r (run-bump ["ebb"] (bump-env "YEESUN_SHA" v) {})]
+      (is (= 2 (:rc r)) v)
+      (is (str/includes? (:err r) "YEESUN_SHA"))
+      (is (not (str/includes? (:err r) v)))
+      (is (empty? (:calls r)))))
+  (is (= 0 (:rc (run-bump ["ebb"] (bump-env "YEESUN_SHA" "abcdef1") {:outcome :no-change})))))

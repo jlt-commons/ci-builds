@@ -400,13 +400,24 @@
    (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA"
                                 "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"])]
      (do (err (str "bump: " v " is required")) (usage-error bump-usage nil))
-     (if (not= 1 (count args))
+     (cond
+       (not (re-matches #"[0-9a-f]{7,40}" (get env "YEESUN_SHA")))
+       (do (err "bump: YEESUN_SHA must be 7 to 40 lowercase hex digits")
+           (usage-error bump-usage nil))
+
+       (not= 1 (count args))
        (usage-error bump-usage nil)
+
+       :else
        (guarded "bump"
                 #(let [repo   (first args)
                        config (bump/bump-config (load-fleet env))]
                    (if-not (contains? config repo)
                      (do (err (str "bump: unknown repo " repo)) 2)
-                     (let [res (bump/bump-repo! (bump-ctx env deps config) repo)]
-                       (println (json/generate-string res))
+                     (let [out *out*
+                           ;; A dry run prints the diff and PR body; keep them
+                           ;; off stdout so it holds only the JSON line.
+                           res (binding [*out* *err*]
+                                 (bump/bump-repo! (bump-ctx env deps config) repo))]
+                       (binding [*out* out] (println (json/generate-string res)))
                        (if (= :failed (:outcome res)) 1 0)))))))))
