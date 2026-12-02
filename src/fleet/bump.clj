@@ -273,30 +273,39 @@
       (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))
     r))
 
-(defn- parse-report [{:keys [out]}]
-  (let [line (last (str/split-lines (str/trim (str out))))]
-    (when-not (str/starts-with? (str line) "[")
-      (throw (ex-info "stdout does not end with a JSON array" {})))
-    (let [report (json/parse-string line true)]
-      (when-not (sequential? report)
-        (throw (ex-info "stdout does not end with a JSON array" {})))
+(defn- parse-report
+  "The JSON array on the last stdout line of an antq run, else throws naming
+  the exit code and the last stderr lines. A crashed antq can exit 1 too, so
+  the exit code alone doesn't prove the run worked."
+  [{:keys [exit out err]}]
+  (let [bad  #(ex-info (str "stdout does not end with a JSON array (exit " exit "): "
+                            (tail-lines err 5)) {})
+        line (last (str/split-lines (str/trim (str out))))]
+    (when-not (str/starts-with? (str line) "[") (throw (bad)))
+    (let [report (try (json/parse-string line true) (catch Exception _ nil))]
+      (when-not (sequential? report) (throw (bad)))
       report)))
 
 (defn- check-branch
-  "The branch-action for antq/bump. Only a 404 from the compare call means the
+  "The branch-action for antq/bump plus :head-sha, the branch's current head
+  (nil when absent). Only a 404 from the compare and ref calls means the
   branch is absent. Any other error propagates, because branch-action reads an
   empty commit list as no foreign commits."
   [{:keys [gh owner bot]} repo default]
   (let [base      (str "repos/" owner "/" repo)
+        ref       (try {:found ((:get-json gh) (str base "/git/ref/heads/antq/bump"))}
+                       (catch Exception e
+                         (if (= 404 (github/status-of e)) {:found nil} (throw e))))
         latest-pr (first ((:get-json gh) (str base "/pulls?head=" owner ":antq/bump&state=all")))
         compared  (try {:found ((:get-json gh) (str base "/compare/" default "...antq/bump"))}
                        (catch Exception e
                          (if (= 404 (github/status-of e)) {:found nil} (throw e))))
         exists?   (some? (:found compared))]
-    (branch-action {:branch-exists? exists?
+    (assoc (branch-action {:branch-exists? exists?
                     :latest-pr      latest-pr
                     :commit-logins  (mapv #(get-in % [:author :login]) (:commits (:found compared)))
-                    :bot-login      (:login bot)})))
+                    :bot-login      (:login bot)})
+           :head-sha (get-in ref [:found :object :sha]))))
 
 (defn- open-pr!
   "Create the PR and request reviewers. A reviewer failure after the PR exists
@@ -343,15 +352,19 @@
         bumped (cond->> (:bump classified)
                  (not (:bump? pin)) (remove #(= "jolt-lang/jolt" (:name %))))
         _    (step "antq upgrade"
-                   #(run-antq! ctx dir
-                               (cond-> ["--jolt" "--upgrade" "--force" "--reporter=json"]
-                                 (not (:bump? pin)) (conj "--exclude=jolt-lang/jolt"))))
+                   #(parse-report
+                     (run-antq! ctx dir
+                                (cond-> ["--jolt" "--upgrade" "--force" "--reporter=json"]
+                                  (not (:bump? pin)) (conj "--exclude=jolt-lang/jolt")))))
         dirty (step "git status"
                     #(let [{:keys [exit out err]} (sh dir {} "git" "status" "--porcelain")]
                        (when-not (zero? exit)
                          (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))
                        (not (str/blank? out))))
         _    (when-not dirty (finish! {:outcome :no-change :reason nil}))
+        _    (when (empty? bumped)
+               (finish! {:outcome :failed
+                         :reason "antq changed files but the report lists nothing to bump"}))
         {:keys [login id]} bot
         _    (step "git commit"
                    #(let [{:keys [exit err]}
@@ -369,7 +382,9 @@
       (finish! {:outcome :dry-run :reason nil}))
     (step "git push"
           #(let [{:keys [exit err]}
-                 (sh dir write-env "git" "push" "--force" "origin" "HEAD:refs/heads/antq/bump")]
+                 (sh dir write-env "git" "push"
+                     (str "--force-with-lease=refs/heads/antq/bump:" (:head-sha act))
+                     "origin" "HEAD:refs/heads/antq/bump")]
              (when-not (zero? exit)
                (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
     (if (= :create (:action act))

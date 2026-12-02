@@ -151,7 +151,7 @@
   "A ctx over fakes. opts override: :rules, :pulls, :compare (a value or a fn
   that throws), :report-exit, :porcelain, :status, :dry-run?. Returns
   [ctx calls] where calls is an atom of [:gh verb path data] / [:sh dir env args]."
-  [& [{:keys [rules pulls compare report-exit porcelain dry-run?] canary :status
+  [& [{:keys [rules pulls compare report-exit porcelain dry-run? ref upgrade-exit upgrade-out] canary :status
        :or {rules ok-rules pulls [] report-exit 0 porcelain " M deps.edn\n"
             compare (fn [] (throw (http-error 404)))}}]]
   (let [calls (atom [])
@@ -163,6 +163,11 @@
                    (str/ends-with? path "/rules/branches/main") rules
                    (str/includes? path "/pulls?head=") pulls
                    (str/includes? path "/compare/") (if (fn? compare) (compare) compare)
+                   (str/ends-with? path "/git/ref/heads/antq/bump")
+                   (cond (fn? ref) (ref)
+                         ref ref
+                         (fn? compare) (throw (http-error 404))
+                         :else {:object {:sha "abc"}})
                    :else {:default_branch "main"}))
                :post-json  (fn [path data] (rec :gh :post path data)
                              (if (str/ends-with? path "/pulls")
@@ -175,7 +180,7 @@
                 (let [a (vec args)]
                   (cond
                     (and (= "git" (first a)) (= "status" (second a))) {:exit 0 :out porcelain :err ""}
-                    (some #{"--upgrade"} a) {:exit 0 :out "log\n[]" :err ""}
+                    (some #{"--upgrade"} a) {:exit (or upgrade-exit 0) :out (or upgrade-out "log\n[]") :err "ue1"}
                     (some #{"--reporter=json"} a)
                     {:exit report-exit :out (str "noise\n" (json/generate-string (report))) :err "e1\ne2"}
                     :else {:exit 0 :out "" :err ""})))]
@@ -218,7 +223,11 @@
                       :pin {:bump? true :reason nil} :target "0.8.32"}))}
            (nth post 3)))
     (is (= {:reviewers ["alice" "bob"]} (nth rev 3)))
-    (is (some #{"--force"} (nth push 3)))
+    (is (some #{"--force-with-lease=refs/heads/antq/bump:"} (nth push 3)))
+    (is (not (some #{"--force"} (nth push 3))))
+    (is (= {"R" "1"} (nth upg 2)))
+    (is (= {"R" "1"} (nth (find-sh calls #(some #{"--reporter=json"} %)) 2)))
+    (is (= {"W" "1"} (nth (find-sh calls #(= "clone" (second %))) 2)))
     (is (some #{"HEAD:refs/heads/antq/bump"} (nth push 3)))
     (is (= {"W" "1"} (nth push 2)))
     (is (not (some #{"--exclude=jolt-lang/jolt"} (nth upg 3))))
@@ -310,3 +319,49 @@
                 path)]
     (is (seq paths))
     (is (every? #(not (str/ends-with? % "/merge")) paths))))
+
+(deftest bump-repo-upgrade-crash-test
+  (let [[res calls] (run-bump {:upgrade-exit 1 :upgrade-out "Exception in thread main java.lang.Boom"})]
+    (is (= :failed (:outcome res)))
+    (is (str/includes? (:reason res) "exit 1"))
+    (is (str/includes? (:reason res) "ue1"))
+    (is (nil? (find-sh calls #(some #{"commit"} %))))
+    (is (nil? (find-sh calls #(= "push" (second %)))))))
+
+(deftest bump-repo-dirty-but-nothing-to-bump-test
+  (let [[ctx calls] (fake-ctx)
+        ;; ebb's canary passes at 0.8.32, so strip the report to held entries only
+        held-only (json/generate-string (filter #(not (bump/jolt-upgradable? %)) (report)))
+        sh  (fn [dir env & args]
+              (if (and (some #{"--reporter=json"} args) (not (some #{"--upgrade"} args)))
+                (do (swap! calls conj [:sh dir env (vec args)])
+                    {:exit 1 :out held-only :err ""})
+                (apply (:sh ctx) dir env args)))
+        res (bump/bump-repo! (assoc ctx :sh sh) "ebb")]
+    (is (= {:repo "ebb" :outcome :failed
+            :reason "antq changed files but the report lists nothing to bump" :pr-url nil}
+           res))
+    (is (nil? (find-sh calls #(some #{"commit"} %))))
+    (is (nil? (find-sh calls #(= "push" (second %)))))))
+
+(deftest bump-repo-lease-on-existing-branch-test
+  (let [[res calls] (run-bump {:compare {:commits [{:author {:login "ci-bot"}}]} :ref {:object {:sha "abc"}}})
+        push (find-sh calls #(= "push" (second %)))]
+    (is (= :opened (:outcome res)))
+    (is (some #{"--force-with-lease=refs/heads/antq/bump:abc"} (nth push 3)))
+    (is (some #{"HEAD:refs/heads/antq/bump"} (nth push 3)))))
+
+(deftest bump-repo-fails-closed-on-ref-error-test
+  (let [[res calls] (run-bump {:ref (fn [] (throw (http-error 500)))})]
+    (is (= :failed (:outcome res)))
+    (is (empty? (sh-calls calls)))))
+
+(deftest bump-repo-push-rejected-test
+  (let [[ctx _] (fake-ctx)
+        sh (fn [dir env & args]
+             (if (= "push" (second args))
+               {:exit 1 :out "" :err "! [rejected] (stale info)"}
+               (apply (:sh ctx) dir env args)))
+        res (bump/bump-repo! (assoc ctx :sh sh) "ebb")]
+    (is (= :failed (:outcome res)))
+    (is (str/includes? (:reason res) "stale info"))))
