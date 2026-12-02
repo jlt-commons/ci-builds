@@ -365,3 +365,11 @@
         res (bump/bump-repo! (assoc ctx :sh sh) "ebb")]
     (is (= :failed (:outcome res)))
     (is (str/includes? (:reason res) "stale info"))))
+
+(deftest bump-repo-ref-found-but-compare-404-test
+  (let [[res calls] (run-bump {:ref {:object {:sha "abc"}}
+                               :compare (fn [] (throw (http-error 404)))})]
+    (is (= :failed (:outcome res)))
+    (is (= "antq/bump exists but GitHub can't compare it with main; check it by hand"
+           (:reason res)))
+    (is (empty? (sh-calls calls)))))

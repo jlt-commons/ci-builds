@@ -300,7 +300,11 @@
         compared  (try {:found ((:get-json gh) (str base "/compare/" default "...antq/bump"))}
                        (catch Exception e
                          (if (= 404 (github/status-of e)) {:found nil} (throw e))))
-        exists?   (some? (:found compared))]
+        exists?   (some? (:found ref))]
+    (when (and exists? (nil? (:found compared)))
+      (finish! {:outcome :failed
+                :reason (str "antq/bump exists but GitHub can't compare it with "
+                             default "; check it by hand")}))
     (assoc (branch-action {:branch-exists? exists?
                     :latest-pr      latest-pr
                     :commit-logins  (mapv #(get-in % [:author :login]) (:commits (:found compared)))
