@@ -4,4 +4,4 @@
               "demo-repository": "private demo",
               "raylib-jolt-demo": "waiting on the jlt-commons-ci App installation",
               "raylib-ios-demo": "waiting on the jlt-commons-ci App installation"},
- "bump": {}}
+ "bump": {"ebb": {"reviewers": ["burinc"]}}}
