@@ -934,12 +934,12 @@
       "dep" : "io.github.jolt-lang/nrepl",
       "path" : [ "aliases", "cider", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "9cc45ac",
-      "state" : "behind",
-      "tag" : "v0.1.1"
+      "resolved" : "v0.4.6",
+      "sha" : "29c92b7",
+      "state" : "current",
+      "tag" : "v0.4.6"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/raylib-android"
   }, {
     "dep" : "io.github.jolt-lang/nrepl",
@@ -948,12 +948,12 @@
       "dep" : "io.github.jolt-lang/nrepl",
       "path" : [ "aliases", "cider", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "9cc45ac",
-      "state" : "behind",
-      "tag" : "v0.1.1"
+      "resolved" : "v0.4.6",
+      "sha" : "29c92b7",
+      "state" : "current",
+      "tag" : "v0.4.6"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/raylib-ios"
   }, {
     "dep" : "jolt-lang/nrepl",
@@ -1068,12 +1068,12 @@
       "dep" : "io.github.jolt-lang/time",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.19",
-      "sha" : "5104b050e331ff4fadd7488c958bf121ca5c91d9",
-      "state" : "behind",
+      "resolved" : "v0.0.20",
+      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/ci-builds"
   }, {
     "dep" : "io.github.jolt-lang/time",
@@ -1308,7 +1308,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-12-02T21:59:12Z",
+  "generated_at" : "2026-12-03T21:47:32Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1396,7 +1396,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/ci-builds",
     "latest" : {
-      "sha" : "d9260715cf949652d769dcc01792e11ec5af5d52",
+      "sha" : "9303dc55b9da6ff226ba5c723589d8a776774f50",
       "tag" : null
     },
     "name" : "ci-builds",
@@ -1572,7 +1572,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/glitter",
     "latest" : {
-      "sha" : "231587a64790f4bc18f7e82b035957116df385cf",
+      "sha" : "0552e4b8c8d84207112b763234a0ce7466a216c0",
       "tag" : null
     },
     "name" : "glitter",
@@ -1604,7 +1604,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/glitter-gl",
     "latest" : {
-      "sha" : "072d2b572720d5450536882322c82bbe43a30794",
+      "sha" : "6ba786ba88a6a542c0635805889a6829d8b0a17e",
       "tag" : null
     },
     "name" : "glitter-gl",
@@ -1620,7 +1620,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/glitter-uikit",
     "latest" : {
-      "sha" : "6dd2c8052beeba8f0641663fd5e26a56e0c7fbc5",
+      "sha" : "ea3caf12d9bdfc09f8cfda0ee8aac6bc2b8c538c",
       "tag" : null
     },
     "name" : "glitter-uikit",
@@ -1908,7 +1908,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/raygui-jlt",
     "latest" : {
-      "sha" : "27f510a80abff9b61e2c40648b7c6168678607b9",
+      "sha" : "46e27ccd3128050104aa33ba942eb0e5e802d637",
       "tag" : null
     },
     "name" : "raygui-jlt",
@@ -1924,7 +1924,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/raylib-android",
     "latest" : {
-      "sha" : "d713d43ad02675bebb4890f66f94bd5fd0a42c07",
+      "sha" : "6f0a540e0eff9a13c032bfc5945c0a9b4c2cdf20",
       "tag" : null
     },
     "name" : "raylib-android",
@@ -1972,7 +1972,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/raylib-jlt",
     "latest" : {
-      "sha" : "792ee3eb71e1dee0901e00f8b3e372f26e0d3bb8",
+      "sha" : "341032927e9ac29fefc57d0bd6c8f26c87bd897c",
       "tag" : null
     },
     "name" : "raylib-jlt",
@@ -2068,7 +2068,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/upbge-jolt",
     "latest" : {
-      "sha" : "856037b8c70fa1844c4938d3373612dad0dc87cd",
+      "sha" : "66ac71dfffeba8dc48dcf672b46131a310a70b23",
       "tag" : null
     },
     "name" : "upbge-jolt",
@@ -2093,6 +2093,22 @@
     "upstream" : [ ],
     "url" : "https://github.com/jlt-commons/writ",
     "waves" : [ [ "jlt-commons/dodeca", "jlt-commons/ensemble", "jlt-commons/graviton", "jlt-commons/jolt-lsp" ], [ "jlt-commons/jolt-metrics", "jlt-commons/jolt-nrepl-mcp" ], [ "jlt-commons/upbge-jolt", "jolt-lang/crypto" ], [ "jlt-commons/plumeria", "jolt-lang/http-client" ], [ "jlt-commons/aws-api-jolt", "jlt-commons/ci-builds", "jlt-commons/uikit-demo", "jolt-lang/otel", "jolt-lang/ring-chez-adapter" ], [ "jlt-commons/docs-engine", "jlt-commons/lev", "jolt-lang/glimmer-datastar-client" ], [ "jlt-commons/overseer" ] ]
+  }, {
+    "cycle" : [ ],
+    "default_branch" : "main",
+    "git_url" : "https://github.com/jlt-commons/yeesun.git",
+    "has_deps" : true,
+    "id" : "jlt-commons/yeesun",
+    "latest" : {
+      "sha" : "0e8d29f47977179bb076a74a0ee7ff576b0281fd",
+      "tag" : "2.11.1276"
+    },
+    "name" : "yeesun",
+    "org" : "jlt-commons",
+    "unreadable" : false,
+    "upstream" : [ ],
+    "url" : "https://github.com/jlt-commons/yeesun",
+    "waves" : [ ]
   }, {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -2452,7 +2468,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt-lang.github.io",
     "latest" : {
-      "sha" : "65f154c968ed37b70a20a7cbf237dc2cad057e18",
+      "sha" : "e2442bdf7429bc3eb0315d91bfb997927427f42a",
       "tag" : null
     },
     "name" : "jolt-lang.github.io",
