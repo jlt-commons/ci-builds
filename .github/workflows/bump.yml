@@ -35,7 +35,7 @@ concurrency:
 env:
   TOOLS_JOLT_VERSION: ${{ vars.TOOLS_JOLT_VERSION || '0.8.28' }}
   # Pins the jlt-commons/yeesun commit the sweep runs.
-  YEESUN_SHA: 9ffc3fccab87555e60e18c46b9034457929dcb4e
+  YEESUN_SHA: d565b7dfb86569582481201f64a447113a3f7ab4
 
 jobs:
   plan:
