@@ -153,7 +153,14 @@ as reviewers:
 ```
 
 There is no default reviewer. A project with missing, empty or blank
-`reviewers` is skipped and the run says why. The file ships as `"bump": {}`,
+`reviewers` is skipped and the run says why.
+
+GitHub refuses a review request outright if any one login can't review the
+repository, which happens when someone has only read access. The sweep then
+asks each reviewer separately, so the others still get the request, and the
+run's reason names the logins that were refused. An approval only counts
+toward the ruleset when it comes from someone with write access, so give every
+listed reviewer at least write. The file ships as `"bump": {}`,
 which makes the whole sweep a no-op.
 
 A project is skipped, with a reason, when:
