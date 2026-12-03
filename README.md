@@ -141,8 +141,8 @@ overnight must not change the thing that measures releases.
 ### bump
 
 `bump` runs daily at 05:23 UTC and opens one pull request per opted-in project
-with newer dependency versions. It runs [yeesun](https://github.com/b12n-oss/yeesun),
-b12n-oss's fork of antq, in `--jolt` mode to report what is outdated and to
+with newer dependency versions. It runs [yeesun](https://github.com/jlt-commons/yeesun),
+jlt-commons' fork of antq, in `--jolt` mode to report what is outdated and to
 rewrite the files. The workflow pins the yeesun commit with `YEESUN_SHA`.
 
 Projects opt in under `bump` in `fleet.json`, each with the logins to request

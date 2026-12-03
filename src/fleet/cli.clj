@@ -384,7 +384,7 @@
    ;; The :yeesun alias replaces the project's deps and paths, so a src/user.clj
    ;; in the cloned repo never runs. antq still reads the project's deps.edn.
    :antq-cmd  ["clojure" "-Sdeps"
-               (str "{:aliases {:yeesun {:replace-deps {io.github.b12n-oss/yeesun {:git/sha \""
+               (str "{:aliases {:yeesun {:replace-deps {io.github.jlt-commons/yeesun {:git/sha \""
                     (get env "YEESUN_SHA") "\"}} :replace-paths []}}}")
                "-M:yeesun" "-m" "antq.core"]
    :write-env (git-env (get env "WRITE_AUTH") false)
