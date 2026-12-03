@@ -351,6 +351,34 @@
     (is (str/starts-with? (:reason res) "PR opened but requesting reviewers failed: "))
     (is (= "https://github.com/o/ebb/pull/12" (:pr-url res)))))
 
+(deftest bump-repo-one-bad-reviewer-keeps-the-rest-test
+  ;; GitHub rejects the whole request with a 422 when one reviewer can't be
+  ;; asked (read-only access, say), which used to drop every reviewer.
+  (let [[ctx calls] (fake-ctx)
+        gh (update (:gh ctx) :post-json
+                   (fn [f] (fn [path data]
+                             (if (and (str/ends-with? path "requested_reviewers")
+                                      (some #{"bob"} (:reviewers data)))
+                               (throw (http-error 422))
+                               (f path data)))))
+        res (bump/bump-repo! (assoc ctx :gh gh) "ebb")
+        revs (->> (gh-calls calls)
+                  (filter #(str/ends-with? (nth % 2) "/pulls/12/requested_reviewers"))
+                  (map #(nth % 3)))]
+    (is (= :opened (:outcome res)))
+    (is (= [{:reviewers ["alice"]}] revs))
+    (is (= "PR opened but requesting reviewers failed: bob: HTTP 422" (:reason res)))))
+
+(deftest bump-repo-all-reviewers-fail-test
+  (let [[ctx _] (fake-ctx)
+        gh (update (:gh ctx) :post-json
+                   (fn [f] (fn [path data]
+                             (if (str/ends-with? path "requested_reviewers")
+                               (throw (http-error 422))
+                               (f path data)))))
+        res (bump/bump-repo! (assoc ctx :gh gh) "ebb")]
+    (is (= "PR opened but requesting reviewers failed: alice: HTTP 422; bob: HTTP 422" (:reason res)))))
+
 (deftest bump-repo-never-merges-test
   (let [runs [{} {:rules []} {:dry-run? true} {:porcelain ""} {:report-exit 2}
               {:compare {:commits [{:author {:login "ci-bot"}}]}

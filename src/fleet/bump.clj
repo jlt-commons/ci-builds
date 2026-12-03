@@ -359,13 +359,20 @@
 
 (defn- request-reviewers!
   "Request the configured reviewers on PR number. Nil on success, else the
-  failure message."
+  failure message. GitHub refuses the whole request with a 422 when any one
+  reviewer can't be asked (read-only access, say), so on a failure each
+  reviewer is asked alone and the message names only those still refused."
   [{:keys [gh owner config]} repo number]
-  (try
-    ((:post-json gh) (str "repos/" owner "/" repo "/pulls/" number "/requested_reviewers")
-                     {:reviewers (:reviewers (get config repo))})
-    nil
-    (catch Exception e (or (ex-message e) (str e)))))
+  (let [path      (str "repos/" owner "/" repo "/pulls/" number "/requested_reviewers")
+        reviewers (:reviewers (get config repo))
+        ask       (fn [rs]
+                    (try ((:post-json gh) path {:reviewers rs}) nil
+                         (catch Exception e (or (ex-message e) (str e)))))]
+    (when (ask reviewers)
+      (some->> reviewers
+               (keep (fn [r] (when-let [err (ask [r])] (str r ": " err))))
+               seq
+               (str/join "; ")))))
 
 (defn- open-pr!
   "Create the PR and request reviewers. A reviewer failure after the PR exists
