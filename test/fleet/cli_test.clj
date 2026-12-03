@@ -388,7 +388,7 @@
     (is (= {"ebb" {:reviewers ["alice"]} "nobody" {:error "no reviewers in fleet.json bump.<repo>"}}
            (:config c)))
     (is (= ["clojure" "-Sdeps"
-            "{:aliases {:yeesun {:replace-deps {io.github.b12n-oss/yeesun {:git/sha \"abc1234\"}} :replace-paths []}}}"
+            "{:aliases {:yeesun {:replace-deps {io.github.jlt-commons/yeesun {:git/sha \"abc1234\"}} :replace-paths []}}}"
             "-M:yeesun" "-m" "antq.core"]
            (:antq-cmd c)))
     (is (= {"GIT_CONFIG_COUNT" "1"
