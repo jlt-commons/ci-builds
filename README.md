@@ -183,6 +183,12 @@ The body lists what was bumped and in which file, what yeesun couldn't rewrite,
 what Jolt mode held back, and what couldn't be checked. It also says that green
 CI is not approval.
 
+In Jolt mode yeesun only rewrites `jolt-lang/jolt` pins in workflows (a
+`jlt-commons/setup-jolt` `version:` input or a `JOLT_VERSION`-style `env:` pin)
+and git deps pinned by tag and sha in `deps.edn` and `bb.edn`. Git deps pinned
+by sha alone, Maven deps and action refs are listed under "Not bumped" and left
+alone.
+
 Run by hand from the Actions tab, `bump` takes two inputs: `repos`, where blank
 means every opted-in project, and `dry-run`, which defaults to true. A hand run
 therefore changes nothing until `dry-run` is unticked. Scheduled runs always
@@ -192,7 +198,33 @@ The write token comes from the jlt-commons-ci App and is scoped to the one
 project being swept. A second, read-only token fetches dependencies. yeesun
 runs without the target's code on its classpath, and child processes don't see
 either token except for the one header a step needs. The App needs Contents,
-Pull requests and Workflows write.
+Pull requests and Workflows write. After a permission is added in the App's
+settings, the jlt-commons installation still has to accept it (org settings,
+Installed GitHub Apps, jlt-commons-ci, Review request). Until then the "Mint
+the write token" step fails with `422 The permissions requested are not granted
+to this installation`.
+
+To opt a project in:
+
+1. Add a branch ruleset on its default branch: require a pull request before
+   merging, 1 approval, and "Dismiss stale pull request approvals when new
+   commits are pushed". Put only the Repository admin role on the bypass list,
+   never the App. Check it with
+   `gh api repos/jlt-commons/<repo>/rules/branches/main`, which should list a
+   `pull_request` rule.
+2. Make sure the repository is on the App installation's selected
+   repositories (see Adding a project).
+3. Add it under `bump` in `fleet.json` with its reviewers.
+4. Run `bump` by hand with `repos=<repo>` and `dry-run` ticked, and read the
+   diff and pull request body in the `Bump <repo>` step's log. Then run it
+   again with `dry-run` unticked, or leave it to the schedule.
+
+Once a bump pull request is merged, `antq/bump` can stay. Its last pull request
+was merged and it holds only bot commits, so the next sweep reuses it.
+
+yeesun runs at the commit in `YEESUN_SHA` in `bump.yml`. To take a newer
+yeesun, merge the change in jlt-commons/yeesun, set `YEESUN_SHA` to the merge
+commit, and dry-run one project before merging that.
 
 Locally, `jolt fleet:bump-repos` prints the repos to sweep (env `FLEET_JSON`,
 `REPOS`) and `jolt fleet:bump <repo>` runs one. `jolt tasks` lists the
@@ -315,7 +347,9 @@ dispatch skips the gates.
 To adopt a new jolt, run `fan-out` against it, then, when green, move each
 project's `JOLT_VERSION` pin in one reviewed commit per repository. Moving a
 pin is the cutover commit for a breaking jolt change, which is the point of
-pinning rather than floating.
+pinning rather than floating. For projects opted into `bump`, the sweep opens
+that commit as a pull request once the canary has passed the project at the new
+jolt, and a reviewer merges it.
 
 ## Adding a project
 
@@ -389,7 +423,7 @@ jolt nrepl-server   # a REPL for editors, writes .nrepl-port
 The tasks are in `deps.edn`: `test`, and the `fleet:` tools the workflows call
 (`fleet:own-pin`, `fleet:uncovered`, `fleet:status`, `fleet:refresh`,
 `fleet:publish`, `fleet:fanout`, `fleet:plan`, `fleet:report`, `fleet:deps`,
-`fleet:deps-publish`). The prefix keeps
+`fleet:deps-publish`, `fleet:bump-repos`, `fleet:bump`). The prefix keeps
 them clear of jolt's own subcommands. Code is in `src/fleet/` and tests in
 `test/fleet/`. The ones that touch GitHub take `GH_TOKEN` from the environment,
 and the network sits behind injected functions, so the suite runs offline.
