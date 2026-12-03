@@ -39,7 +39,7 @@
   (let [{:keys [bump held unresolved]} (bump/classify (report))]
     (is (= ["no-such/lib"] (names unresolved)))
     (is (= ["jolt-lang/jolt" "jolt-lang/jolt" "jolt-lang/nrepl"] (names bump)))
-    (is (= ["actions/checkout" "net.b12n/phikun" "selmer/selmer"] (names held)))))
+    (is (= ["actions/checkout" "example/sha-pinned" "selmer/selmer"] (names held)))))
 
 (deftest jolt-upgradable-test
   (is (true? (bump/jolt-upgradable? {:name "jolt-lang/jolt" :project "github-action"
@@ -122,7 +122,7 @@
     (is (str/includes? b "| dep | file | from | to | changes |"))
     (is (str/includes? b "| jolt-lang/nrepl | deps.edn | v0.4.5 | v0.4.6 | https://github.com/jolt-lang/nrepl/compare/v0.4.5...v0.4.6 |"))
     (is (str/includes? b "Jolt pin moved to 0.8.32; the fleet canary passed at that version (https://jlt-commons.github.io/fleet/)."))
-    (is (str/includes? b "- net.b12n/phikun: newer commits exist (pinned by sha, so the sweep leaves it)"))
+    (is (str/includes? b "- example/sha-pinned: newer commits exist (pinned by sha, so the sweep leaves it)"))
     (is (str/includes? b "- selmer/selmer: 1.12.50 \u2192 1.13.5 (java, held back in Jolt mode)"))
     (is (str/includes? b "### Couldn't check\n\n- no-such/lib"))
     (is (< (str/index-of b "### Bumped") (str/index-of b "### Jolt")
