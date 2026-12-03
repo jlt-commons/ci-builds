@@ -4,4 +4,4 @@
               "demo-repository": "private demo",
               "raylib-jolt-demo": "waiting on the jlt-commons-ci App installation",
               "raylib-ios-demo": "waiting on the jlt-commons-ci App installation"},
- "bump": {"ebb": {"reviewers": ["burinc"]}, "glitter": {"reviewers": ["burinc"]}, "jolt-lsp": {"reviewers": ["yogthos"]}}}
+ "bump": {"ebb": {"reviewers": ["burinc", "yogthos"]}, "glitter": {"reviewers": ["burinc", "yogthos"]}, "jolt-lsp": {"reviewers": ["burinc", "yogthos"]}}}
