@@ -1308,7 +1308,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-12-03T21:47:32Z",
+  "generated_at" : "2026-12-04T11:14:39Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1492,8 +1492,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/ebb",
     "latest" : {
-      "sha" : "6bfa3dba7190b991a925cf7fa6ed1a592b5bc860",
-      "tag" : "v0.1.5"
+      "sha" : "99c054bc6c7d093680820f4cc1c29f26388e00b6",
+      "tag" : "v0.1.6"
     },
     "name" : "ebb",
     "org" : "jlt-commons",
@@ -1644,6 +1644,22 @@
     "unreadable" : false,
     "upstream" : [ "jlt-commons/writ" ],
     "url" : "https://github.com/jlt-commons/graviton",
+    "waves" : [ ]
+  }, {
+    "cycle" : [ ],
+    "default_branch" : "main",
+    "git_url" : "https://github.com/jlt-commons/h2o-jolt.git",
+    "has_deps" : true,
+    "id" : "jlt-commons/h2o-jolt",
+    "latest" : {
+      "sha" : "1b170be8cba17b07e88d0b01d1a5c2ba2534d6d3",
+      "tag" : null
+    },
+    "name" : "h2o-jolt",
+    "org" : "jlt-commons",
+    "unreadable" : false,
+    "upstream" : [ ],
+    "url" : "https://github.com/jlt-commons/h2o-jolt",
     "waves" : [ ]
   }, {
     "cycle" : [ ],
@@ -2196,7 +2212,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/examples",
     "latest" : {
-      "sha" : "ffb16db63091e7457817289505c97162408278b6",
+      "sha" : "eb9e9c6c6238d9ab2a4d5f3cc89db0adedb53273",
       "tag" : null
     },
     "name" : "examples",
@@ -2388,7 +2404,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/homebrew-jolt",
     "latest" : {
-      "sha" : "b057e8c0a665f7017f4399d73371eac3a26a2cf5",
+      "sha" : "4b9303fa229d8808b3ba437ef5d143e490aff625",
       "tag" : null
     },
     "name" : "homebrew-jolt",
@@ -2420,8 +2436,8 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt",
     "latest" : {
-      "sha" : "220082caa0b27c021ee35857fdaf09226e38a54e",
-      "tag" : "v0.8.32"
+      "sha" : "6a2c745f32b9d78de2978fe0a315faf0657b8df9",
+      "tag" : "v0.8.33"
     },
     "name" : "jolt",
     "org" : "jolt-lang",
@@ -2468,7 +2484,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt-lang.github.io",
     "latest" : {
-      "sha" : "e2442bdf7429bc3eb0315d91bfb997927427f42a",
+      "sha" : "c0687ff8cb07968e902984bd7887a99c9c2e11fc",
       "tag" : null
     },
     "name" : "jolt-lang.github.io",
