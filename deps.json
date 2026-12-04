@@ -1308,7 +1308,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-12-04T11:14:39Z",
+  "generated_at" : "2026-12-04T19:52:49Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -2484,7 +2484,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt-lang.github.io",
     "latest" : {
-      "sha" : "c0687ff8cb07968e902984bd7887a99c9c2e11fc",
+      "sha" : "a24d9a2fc423657c64089f7c59bddd6beee5b2f1",
       "tag" : null
     },
     "name" : "jolt-lang.github.io",
