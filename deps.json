@@ -704,10 +704,10 @@
       "ref" : null,
       "resolved" : "v0.3.2",
       "sha" : "a4a2623ecdfb997ddb22c215484b019d08f9ee52",
-      "state" : "current",
+      "state" : "behind",
       "tag" : "v0.3.2"
     } ],
-    "state" : "current",
+    "state" : "behind",
     "to" : "jolt-lang/glimmer-datastar-client"
   }, {
     "dep" : "jolt-lang/http-client",
@@ -1308,7 +1308,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-12-04T19:52:49Z",
+  "generated_at" : "2026-12-05T19:28:54Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1332,8 +1332,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/augur",
     "latest" : {
-      "sha" : "f1b03680dbc1530a9fa5a47914a0816a48d3f13f",
-      "tag" : "v0.27.0"
+      "sha" : "0dcc256733c500b3777eccb6838a964f6fdf005b",
+      "tag" : "v0.28.0"
     },
     "name" : "augur",
     "org" : "jlt-commons",
@@ -2372,8 +2372,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-tui",
     "latest" : {
-      "sha" : "a4a2623ecdfb997ddb22c215484b019d08f9ee52",
-      "tag" : "v0.3.2"
+      "sha" : "d47b6acd884c9b407df5c4bda66db3b0e62d9db0",
+      "tag" : "v0.3.3"
     },
     "name" : "glimmer-tui",
     "org" : "jolt-lang",
