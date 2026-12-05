@@ -719,6 +719,13 @@
       } ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-05T14:52:30Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/ebb/actions/runs/47532920364",
+        "version" : "0.8.33"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-12-03T23:54:48Z",
         "installed" : null,
         "result" : "pass",
@@ -1081,6 +1088,13 @@
         "version" : "nightly"
       } ],
       "pin" : [ {
+        "failed_step" : null,
+        "finished_at" : "2026-12-05T14:54:16Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/ensemble/actions/runs/47532877303",
+        "version" : "0.8.33"
+      }, {
         "failed_step" : null,
         "finished_at" : "2026-12-04T12:14:12Z",
         "installed" : null,

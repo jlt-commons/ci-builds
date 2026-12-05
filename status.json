@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/47520476263",
-  "generated_at" : "2026-12-05T12:43:26Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/47567988137",
+  "generated_at" : "2026-12-05T20:53:48Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.33"
@@ -60,15 +60,15 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-03T23:54:48Z",
+        "finished_at" : "2026-12-05T14:52:30Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/ebb/actions/runs/47231568295",
-        "version" : "0.8.32"
+        "run_url" : "https://github.com/jlt-commons/ebb/actions/runs/47532920364",
+        "version" : "0.8.33"
       }
     },
     "name" : "ebb",
-    "pin" : "0.8.32"
+    "pin" : "0.8.33"
   }, {
     "cells" : {
       "latest" : {
@@ -89,15 +89,15 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-04T12:14:12Z",
+        "finished_at" : "2026-12-05T14:54:16Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/ensemble/actions/runs/47331953955",
-        "version" : "0.8.32"
+        "run_url" : "https://github.com/jlt-commons/ensemble/actions/runs/47532877303",
+        "version" : "0.8.33"
       }
     },
     "name" : "ensemble",
-    "pin" : "0.8.32"
+    "pin" : "0.8.33"
   }, {
     "cells" : {
       "latest" : {
