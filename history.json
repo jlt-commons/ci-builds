@@ -356,6 +356,13 @@
       } ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-06T10:48:03Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/47640331735",
+        "version" : "0.8.33"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-12-02T13:25:38Z",
         "installed" : null,
         "result" : "pass",
@@ -2010,6 +2017,13 @@
         "version" : "nightly"
       } ],
       "pin" : [ {
+        "failed_step" : null,
+        "finished_at" : "2026-12-06T10:49:12Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/47640342124",
+        "version" : "0.8.33"
+      }, {
         "failed_step" : null,
         "finished_at" : "2026-12-03T07:43:38Z",
         "installed" : null,
@@ -4174,6 +4188,13 @@
         "version" : "nightly"
       } ],
       "pin" : [ {
+        "failed_step" : null,
+        "finished_at" : "2026-12-06T10:48:50Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/raylib-jlt/actions/runs/47640353004",
+        "version" : "0.8.33"
+      }, {
         "failed_step" : null,
         "finished_at" : "2026-12-03T07:52:33Z",
         "installed" : null,
