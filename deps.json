@@ -1308,7 +1308,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-12-06T09:26:28Z",
+  "generated_at" : "2026-12-06T18:11:26Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1396,7 +1396,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/ci-builds",
     "latest" : {
-      "sha" : "9303dc55b9da6ff226ba5c723589d8a776774f50",
+      "sha" : "84b7b6b6f1ff598077297bc3be809db8f3085c5a",
       "tag" : null
     },
     "name" : "ci-builds",
@@ -1604,7 +1604,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/glitter-gl",
     "latest" : {
-      "sha" : "6ba786ba88a6a542c0635805889a6829d8b0a17e",
+      "sha" : "8c6e321779ed708b8a0d536e6b16def532b15ef0",
       "tag" : null
     },
     "name" : "glitter-gl",
@@ -1988,7 +1988,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/raylib-jlt",
     "latest" : {
-      "sha" : "341032927e9ac29fefc57d0bd6c8f26c87bd897c",
+      "sha" : "584b8431c219372744fe0ef60e3ba62e1d4fbb33",
       "tag" : null
     },
     "name" : "raylib-jlt",
@@ -2484,7 +2484,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt-lang.github.io",
     "latest" : {
-      "sha" : "a24d9a2fc423657c64089f7c59bddd6beee5b2f1",
+      "sha" : "eea7f02aa0cf6735fa7d769a7837cd2d93fc7072",
       "tag" : null
     },
     "name" : "jolt-lang.github.io",
