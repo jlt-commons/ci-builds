@@ -1174,12 +1174,12 @@
       "dep" : "io.github.jolt-lang/time",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.0.19",
-      "sha" : "5104b050e331ff4fadd7488c958bf121ca5c91d9",
-      "state" : "behind",
-      "tag" : "v0.0.19"
+      "resolved" : "v0.0.20",
+      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
+      "state" : "current",
+      "tag" : "v0.0.20"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/plumeria"
   }, {
     "dep" : "io.github.jolt-lang/time",
@@ -1308,7 +1308,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-12-06T01:12:03Z",
+  "generated_at" : "2026-12-06T09:26:28Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1332,8 +1332,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/augur",
     "latest" : {
-      "sha" : "fd599741f31c36a6b4996e75eec4de64f1a384a8",
-      "tag" : "v0.29.0"
+      "sha" : "3a9eb99f6bd25b0c98b6e337fec43ffbd6eb0b64",
+      "tag" : "v0.30.0"
     },
     "name" : "augur",
     "org" : "jlt-commons",
@@ -1572,7 +1572,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/glitter",
     "latest" : {
-      "sha" : "0552e4b8c8d84207112b763234a0ce7466a216c0",
+      "sha" : "a7a9003ad41be849a7d0c3fcd1a93a8d4c51e1c1",
       "tag" : null
     },
     "name" : "glitter",
@@ -1620,7 +1620,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/glitter-uikit",
     "latest" : {
-      "sha" : "ea3caf12d9bdfc09f8cfda0ee8aac6bc2b8c538c",
+      "sha" : "a592318b4e5ee5aba92f4e167491ec3bf73f9e52",
       "tag" : null
     },
     "name" : "glitter-uikit",
@@ -1908,7 +1908,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/plumeria",
     "latest" : {
-      "sha" : "94ce10709644efa89bff85019d66455d8e8abfd9",
+      "sha" : "6fef22bc4e9e69064eb3dcdf30a9ccc19bd88261",
       "tag" : null
     },
     "name" : "plumeria",
@@ -1924,7 +1924,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/raygui-jlt",
     "latest" : {
-      "sha" : "46e27ccd3128050104aa33ba942eb0e5e802d637",
+      "sha" : "ae5756da4616bd2d84ffa73ecba41b7dd68d7ecf",
       "tag" : null
     },
     "name" : "raygui-jlt",
@@ -1940,7 +1940,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/raylib-android",
     "latest" : {
-      "sha" : "6f0a540e0eff9a13c032bfc5945c0a9b4c2cdf20",
+      "sha" : "f6259a8339eddf35953943b854f53b2d882a918b",
       "tag" : null
     },
     "name" : "raylib-android",
@@ -2004,7 +2004,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/raylib-jolt-demo",
     "latest" : {
-      "sha" : "28206cea7a606e7f3e4b865f0b5b1379b1c0abb0",
+      "sha" : "82f9cd5bbe7e8dbc1bbd2cded0ba75332f0e0d23",
       "tag" : null
     },
     "name" : "raylib-jolt-demo",
