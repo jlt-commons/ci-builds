@@ -1571,6 +1571,13 @@
       } ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-06T03:28:18Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/glitter/actions/runs/47603327425",
+        "version" : "0.8.33"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-12-03T00:37:11Z",
         "installed" : null,
         "result" : "pass",
@@ -2437,6 +2444,13 @@
       } ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-06T02:56:29Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/47600674783",
+        "version" : "0.8.33"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-12-03T07:43:32Z",
         "installed" : null,
         "result" : "pass",
@@ -2855,6 +2869,13 @@
         "version" : "nightly"
       } ],
       "pin" : [ {
+        "failed_step" : null,
+        "finished_at" : "2026-12-06T02:53:43Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/raygui-jlt/actions/runs/47600441421",
+        "version" : "0.8.33"
+      }, {
         "failed_step" : null,
         "finished_at" : "2026-12-03T07:44:28Z",
         "installed" : null,
@@ -3282,6 +3303,13 @@
       } ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-06T02:49:06Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/raylib-android/actions/runs/47600118512",
+        "version" : "0.8.33"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-12-03T07:45:08Z",
         "installed" : null,
         "result" : "pass",
@@ -3700,6 +3728,13 @@
         "version" : "nightly"
       } ],
       "pin" : [ {
+        "failed_step" : null,
+        "finished_at" : "2026-12-06T02:51:55Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/raylib-ios/actions/runs/47600348573",
+        "version" : "0.8.33"
+      }, {
         "failed_step" : null,
         "finished_at" : "2026-12-03T07:45:42Z",
         "installed" : null,
