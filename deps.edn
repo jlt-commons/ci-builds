@@ -4,7 +4,7 @@
 ;; cheshire.core and clojure.test come bundled with jolt.
 {:paths ["src" "test" "resources"]
  :deps  {io.github.jolt-lang/http-client {:git/url "https://github.com/jolt-lang/http-client.git"
-                                          :git/sha "03267126e0bebe172936e9618b9ff6cd678edaac"}
+                                          :git/sha "4763b4682002e9233822fccff74b8d295e3c3ad8"}
          io.github.jolt-lang/yaml        {:git/url "https://github.com/jolt-lang/yaml.git"
                                           :git/sha "ecbeb028bd319cbcccce6de83eca8eae5fedc7f4"}
          io.github.jolt-lang/time        {:git/url "https://github.com/jolt-lang/time.git"
