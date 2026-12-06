@@ -305,6 +305,83 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: jolt fleet:report results
 
+  # Start the bump sweep as soon as the canary passes a new jolt release for
+  # at least one project, instead of waiting for bump.yml's daily cron. It
+  # fires once per latest version: the cache key below is saved after the
+  # dispatch, so later ticks on the same release do nothing. That matters
+  # because every sweep force-pushes antq/bump on a dirty repo, and the review
+  # rulesets dismiss approvals on push. Projects that pass the release later
+  # get their PR from the daily cron. needs status, because the sweep reads
+  # the per-project cells from status.json on the status branch.
+  bump-trigger:
+    needs: [plan, status]
+    if: ${{ !cancelled() && needs.plan.outputs.proceed == 'true' && needs.status.result == 'success' && needs.plan.outputs.latest != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # gh workflow run. A workflow_dispatch sent with GITHUB_TOKEN does start
+      # a run, unlike most events that token raises.
+      actions: write
+    env:
+      TRIGGER_KEY: bump-triggered-${{ needs.plan.outputs.latest }}
+    steps:
+      - name: Have we already started the sweep for this release?
+        id: done
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: .canary-state
+          key: ${{ env.TRIGGER_KEY }}
+          lookup-only: true
+
+      - uses: actions/checkout@v7
+        if: steps.done.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: false
+
+      - uses: jlt-commons/setup-jolt@v1
+        if: steps.done.outputs.cache-hit != 'true'
+        with:
+          version: ${{ env.TOOLS_JOLT_VERSION }}
+
+      - uses: actions/cache@v6.1.0
+        if: steps.done.outputs.cache-hit != 'true'
+        with:
+          path: ~/.jolt/gitlibs
+          key: jolt-gitlibs-${{ hashFiles('deps.edn') }}
+
+      # jolt.yaml loads libyaml, which the runner image carries today. Say so
+      # explicitly so an image change cannot break the tools silently.
+      - if: steps.done.outputs.cache-hit != 'true'
+        run: |
+          dpkg -s libyaml-0-2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y libyaml-0-2; }
+
+      # Reads the status branch as the status job just published it.
+      - name: Did any project pass the latest release?
+        id: ready
+        if: steps.done.outputs.cache-hit != 'true'
+        env:
+          LATEST: ${{ needs.plan.outputs.latest }}
+        run: |
+          set -euo pipefail
+          git fetch origin status
+          git show origin/status:status.json > "$RUNNER_TEMP/status.json"
+          STATUS_JSON="$RUNNER_TEMP/status.json" jolt fleet:bump-trigger
+
+      - name: Start the bump sweep
+        if: steps.ready.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run bump.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f dry-run=false
+
+      - if: steps.ready.outputs.ready == 'true'
+        run: mkdir -p .canary-state && date -u +%FT%TZ > .canary-state/bump-triggered-at
+
+      - if: steps.ready.outputs.ready == 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: .canary-state
+          key: ${{ env.TRIGGER_KEY }}
+
   remember:
     # Only a green run is worth remembering. Saving on failure would mark a
     # broken version set as tested and suppress every later attempt at it.

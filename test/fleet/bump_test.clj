@@ -72,6 +72,14 @@
            (bump/pin-decision s "raygui-jlt" "0.8.32")))
     (is (= {:bump? false :reason nil} (bump/pin-decision s "ebb" nil)))))
 
+(deftest passed-on-test
+  (let [s (status)]
+    (is (= ["ebb"] (bump/passed-on s "0.8.32")))
+    (is (= ["ebb"] (bump/passed-on s "v0.8.32")))
+    (is (= [] (bump/passed-on s "0.8.33")))
+    (is (= [] (bump/passed-on s "")))
+    (is (= [] (bump/passed-on s nil)))))
+
 (deftest review-rule-ok?-test
   (let [pr (fn [params] [{:type "pull_request" :parameters params}])]
     (are [rules ok] (= ok (bump/review-rule-ok? rules))

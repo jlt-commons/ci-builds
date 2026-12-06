@@ -459,3 +459,28 @@
       (is (not (str/includes? (:err r) v)))
       (is (empty? (:calls r)))))
   (is (= 0 (:rc (run-bump ["ebb"] (bump-env "YEESUN_SHA" "abcdef1") {:outcome :no-change})))))
+
+(deftest bump-trigger-ready-when-a-project-passed-latest
+  (let [d (tmp-dir)
+        out (str d "/out.txt")
+        r (run #(cli/bump-trigger-main [] {"STATUS_JSON" "test/fixtures/bump/status.json"
+                                           "LATEST" "v0.8.32" "GITHUB_OUTPUT" out} {}))]
+    (is (= 0 (:rc r)))
+    (is (= "ready=true\npassed=[\"ebb\"]\n" (slurp out)))
+    (is (str/includes? (:err r) "READY: the canary passed jolt v0.8.32 for ebb"))))
+
+(deftest bump-trigger-not-ready-before-any-pass
+  (let [r (run #(cli/bump-trigger-main [] {"STATUS_JSON" "test/fixtures/bump/status.json"
+                                           "LATEST" "0.8.33"} {}))]
+    (is (= 0 (:rc r)))
+    (is (= "ready=false\npassed=[]\n" (:out r)))
+    (is (str/includes? (:err r) "NOT READY"))))
+
+(deftest bump-trigger-missing-status-exits-1
+  (let [d (tmp-dir)
+        out (str d "/out.txt")
+        r (run #(cli/bump-trigger-main [] {"STATUS_JSON" (str d "/nope.json")
+                                           "LATEST" "0.8.32" "GITHUB_OUTPUT" out} {}))]
+    (is (= 1 (:rc r)))
+    (is (str/includes? (:err r) "bump-trigger:"))
+    (is (not (fs/exists? out)))))

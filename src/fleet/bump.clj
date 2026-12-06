@@ -124,6 +124,19 @@
            :reason (str "canary at jolt " target ": " (or result "no result yet"))}))
       {:bump? false :reason "not in the canary fleet, so the Jolt pin stays"})))
 
+(defn passed-on
+  "The sorted names of the projects whose canary latest cell passed on exactly
+  version (a leading v is ignored). These are the repos pin-decision would let
+  move to it, so the canary starts the sweep early when this is non-empty."
+  [status version]
+  (let [v (some-> version strip-v not-empty)]
+    (->> (:projects status)
+         (filter #(let [cell (get-in % [:cells :latest])]
+                    (and v (= v (:version cell)) (= "pass" (:result cell)))))
+         (map :name)
+         sort
+         vec)))
+
 ;;; ------------------------------------------------- review rule, branch
 
 (defn review-rule-ok?
