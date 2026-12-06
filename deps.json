@@ -1308,7 +1308,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-12-05T19:28:54Z",
+  "generated_at" : "2026-12-06T01:12:03Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1332,8 +1332,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/augur",
     "latest" : {
-      "sha" : "0dcc256733c500b3777eccb6838a964f6fdf005b",
-      "tag" : "v0.28.0"
+      "sha" : "fd599741f31c36a6b4996e75eec4de64f1a384a8",
+      "tag" : "v0.29.0"
     },
     "name" : "augur",
     "org" : "jlt-commons",
