@@ -7,7 +7,9 @@ name: bump
 # plan job emits [] and the bump job is skipped.
 #
 # A hand-run (workflow_dispatch) is a dry run unless dry-run is unticked.
-# Scheduled runs always write.
+# Scheduled runs always write. canary.yml's bump-trigger job also dispatches
+# this with dry-run unticked, once per jolt release, as soon as the canary
+# passes that release for at least one project.
 # ---------------------------------------------------------------------------
 
 on:

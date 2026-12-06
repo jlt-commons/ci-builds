@@ -145,6 +145,14 @@ with newer dependency versions. It runs [yeesun](https://github.com/jlt-commons/
 jlt-commons' fork of antq, in `--jolt` mode to report what is outdated and to
 rewrite the files. The workflow pins the yeesun commit with `YEESUN_SHA`.
 
+The canary also starts it early. When a canary run finds that at least one
+project passed the newest jolt release, its `bump-trigger` job dispatches
+`bump` with `dry-run` unticked, so the pull requests open within minutes of the
+release passing rather than at the next 05:23. It does that once per release,
+because every sweep pushes `antq/bump` again and the review rule dismisses
+approvals on push. Projects that pass the release later get their pull request
+from the daily run.
+
 Projects opt in under `bump` in `fleet.json`, each with the logins to request
 as reviewers:
 
@@ -234,7 +242,9 @@ yeesun, merge the change in jlt-commons/yeesun, set `YEESUN_SHA` to the merge
 commit, and dry-run one project before merging that.
 
 Locally, `jolt fleet:bump-repos` prints the repos to sweep (env `FLEET_JSON`,
-`REPOS`) and `jolt fleet:bump <repo>` runs one. `jolt tasks` lists the
+`REPOS`), `jolt fleet:bump <repo>` runs one, and `jolt fleet:bump-trigger`
+says whether the canary would start the sweep (env `STATUS_JSON`, `LATEST`).
+`jolt tasks` lists the
 environment each one reads.
 
 ## Dependency graph
@@ -430,7 +440,7 @@ jolt nrepl-server   # a REPL for editors, writes .nrepl-port
 The tasks are in `deps.edn`: `test`, and the `fleet:` tools the workflows call
 (`fleet:own-pin`, `fleet:uncovered`, `fleet:status`, `fleet:refresh`,
 `fleet:publish`, `fleet:fanout`, `fleet:plan`, `fleet:report`, `fleet:deps`,
-`fleet:deps-publish`, `fleet:bump-repos`, `fleet:bump`). The prefix keeps
+`fleet:deps-publish`, `fleet:bump-repos`, `fleet:bump`, `fleet:bump-trigger`). The prefix keeps
 them clear of jolt's own subcommands. Code is in `src/fleet/` and tests in
 `test/fleet/`. The ones that touch GitHub take `GH_TOKEN` from the environment,
 and the network sits behind injected functions, so the suite runs offline.

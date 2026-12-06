@@ -342,6 +342,26 @@
                                   :run-url      (get env "RUN_URL")
                                   :run-id       (get env "GITHUB_RUN_ID")}))))))
 
+(defn bump-trigger-main
+  "fleet:bump-trigger: whether the canary should start the bump sweep now.
+  Writes ready=true|false and passed=<JSON array> to GITHUB_OUTPUT (printed
+  when unset) and logs the reason to stderr. Ready means at least one project's
+  latest cell passed on LATEST, so the sweep would move a Jolt pin.
+  Env: STATUS_JSON, LATEST."
+  ([args] (bump-trigger-main args (into {} (System/getenv)) {}))
+  ([_args env _deps]
+   (guarded "bump-trigger"
+            #(let [latest (get env "LATEST")
+                   status (refresh/read-json-file (get env "STATUS_JSON") false)
+                   passed (bump/passed-on status latest)
+                   ready? (boolean (seq passed))]
+               (err (if ready?
+                      (str "READY: the canary passed jolt " latest " for " (str/join ", " passed))
+                      (str "NOT READY: no project has passed jolt " (or (not-empty latest) "(none)") " yet")))
+               (append-output! env (str "ready=" ready? "\n"
+                                        "passed=" (json/generate-string passed) "\n"))
+               0))))
+
 (defn bump-repos-main
   "fleet:bump-repos: print the repositories to sweep as one JSON array line,
   for a matrix. Env: FLEET_JSON, REPOS (blank means every configured repo).
