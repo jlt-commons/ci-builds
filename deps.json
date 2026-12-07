@@ -360,10 +360,10 @@
       "ref" : null,
       "resolved" : "v0.1.16",
       "sha" : "4619c7a8144b4214072f47a5cec1f15579acabe7",
-      "state" : "current",
+      "state" : "behind",
       "tag" : "v0.1.16"
     } ],
-    "state" : "current",
+    "state" : "behind",
     "to" : "jlt-commons/jolt-metrics"
   }, {
     "dep" : "io.github.jlt-commons/writ",
@@ -1308,7 +1308,7 @@
     "state" : "current",
     "to" : "jlt-commons/docs-engine"
   } ],
-  "generated_at" : "2026-12-07T08:52:58Z",
+  "generated_at" : "2026-12-07T23:13:45Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1748,8 +1748,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/jolt-metrics",
     "latest" : {
-      "sha" : "4e78d259679405e31441f860149be48fd2705bc0",
-      "tag" : "v0.8.3"
+      "sha" : "a0987c7ffaed0058a606ee71981aa489705010fb",
+      "tag" : "v0.8.4"
     },
     "name" : "jolt-metrics",
     "org" : "jlt-commons",
@@ -2116,8 +2116,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/writ",
     "latest" : {
-      "sha" : "4619c7a8144b4214072f47a5cec1f15579acabe7",
-      "tag" : "v0.1.16"
+      "sha" : "c59f0cf4ca81005f3b184fcef7fd151c611d9ebd",
+      "tag" : "v0.1.17"
     },
     "name" : "writ",
     "org" : "jlt-commons",
