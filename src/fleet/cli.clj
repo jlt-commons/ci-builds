@@ -6,6 +6,7 @@
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
             [clojure.string :as str]
+            [fleet.automerge :as automerge]
             [fleet.bump :as bump]
             [fleet.canary :as canary]
             [fleet.collect :as collect]
@@ -363,14 +364,19 @@
                0))))
 
 (defn bump-repos-main
-  "fleet:bump-repos: print the repositories to sweep as one JSON array line,
-  for a matrix. Env: FLEET_JSON, REPOS (blank means every configured repo).
-  Unknown names print to stderr and exit 2."
+  "fleet:bump-repos [--automerge]: print the repositories to sweep as one JSON
+  array line, for a matrix. With --automerge, only those whose fleet.json
+  entry sets automerge. Env: FLEET_JSON, REPOS (blank means every configured
+  repo). Unknown names print to stderr and exit 2."
   ([args] (bump-repos-main args (into {} (System/getenv)) {}))
-  ([_args env _deps]
+  ([args env _deps]
    (try
-     (let [config (bump/bump-config (load-fleet env))]
-       (println (json/generate-string (bump/select-repos config (get env "REPOS"))))
+     (let [config (bump/bump-config (load-fleet env))
+           repos  (bump/select-repos config (get env "REPOS"))]
+       (println (json/generate-string
+                 (if (some #{"--automerge"} args)
+                   (filterv #(:automerge (get config %)) repos)
+                   repos)))
        0)
      (catch clojure.lang.ExceptionInfo e
        (if (:unknown (ex-data e))
@@ -413,8 +419,9 @@
    :dry-run?  (not= "false" (get env "DRY_RUN"))})
 
 (defn bump-main
-  "fleet:bump <repo>: run one repository through the bump sweep and print the
-  result as one JSON line. Exit 1 for :failed, 0 for every other outcome.
+  "fleet:bump <repo>: run one repository through both lanes of the bump sweep,
+  jolt then deps, and print each lane's result as one JSON line. Exit 1 when
+  either lane is :failed, else 0.
   Env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_SHA, WRITE_AUTH, READ_AUTH,
   STATUS_JSON (all required), OWNER (default jlt-commons), FLEET_JSON,
   DRY_RUN (only \"false\" makes a real run; anything else is a dry run),
@@ -439,11 +446,47 @@
                    (if-not (contains? config repo)
                      (do (err (str "bump: unknown repo " repo)) 2)
                      (let [out *out*
+                           ctx (bump-ctx env deps config)
                            ;; A dry run prints the diff and PR body; keep them
-                           ;; off stdout so it holds only the JSON line.
-                           res (binding [*out* *err*]
-                                 (bump/bump-repo! (bump-ctx env deps config) repo))]
-                       (when (= :skipped (:outcome res))
-                         (err (str "::warning::bump " repo ": " (:reason res))))
-                       (binding [*out* out] (println (json/generate-string res)))
+                           ;; off stdout so it holds only the JSON lines.
+                           results (binding [*out* *err*]
+                                     (mapv #(bump/bump-repo! ctx repo %) [:jolt :deps]))]
+                       (doseq [res results]
+                         (when (= :skipped (:outcome res))
+                           (err (str "::warning::bump " repo " (" (name (:lane res)) "): " (:reason res))))
+                         (binding [*out* out] (println (json/generate-string res))))
+                       (if (some #(= :failed (:outcome %)) results) 1 0)))))))))
+
+(def ^:private automerge-usage
+  "automerge <repo>   (env: GH_TOKEN BOT_LOGIN STATUS_JSON [OWNER FLEET_JSON DRY_RUN])")
+
+(defn automerge-main
+  "fleet:automerge <repo>: merge repo's open antq/jolt PR when every check in
+  fleet.automerge holds, and print the result as one JSON line. Exit 1 for
+  :failed, else 0; :refused and :blocked also print a ::warning. Env:
+  GH_TOKEN, BOT_LOGIN, STATUS_JSON (all required), OWNER (default
+  jlt-commons), FLEET_JSON, DRY_RUN (only \"false\" merges)."
+  ([args] (automerge-main args (into {} (System/getenv)) {}))
+  ([args env deps]
+   (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "STATUS_JSON"])]
+     (do (err (str "automerge: " v " is required")) (usage-error automerge-usage nil))
+     (if (not= 1 (count args))
+       (usage-error automerge-usage nil)
+       (guarded "automerge"
+                #(let [repo   (first args)
+                       config (bump/bump-config (load-fleet env))]
+                   (if-not (contains? config repo)
+                     (do (err (str "automerge: unknown repo " repo)) 2)
+                     (let [res (automerge/merge-repo!
+                                {:gh       (gh-of deps)
+                                 :owner    (or (not-empty (get env "OWNER")) "jlt-commons")
+                                 :config   config
+                                 :status   (refresh/read-json-file (get env "STATUS_JSON") false)
+                                 :bot      {:login (get env "BOT_LOGIN")}
+                                 :now-ms   (or (:now-ms deps) (System/currentTimeMillis))
+                                 :dry-run? (not= "false" (get env "DRY_RUN"))}
+                                repo)]
+                       (when (#{:refused :blocked :skipped} (:outcome res))
+                         (err (str "::warning::automerge " repo ": " (:reason res))))
+                       (println (json/generate-string res))
                        (if (= :failed (:outcome res)) 1 0)))))))))

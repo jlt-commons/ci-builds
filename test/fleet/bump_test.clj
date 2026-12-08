@@ -16,10 +16,14 @@
 
 (deftest bump-config-test
   (let [cfg (bump/bump-config {:bump {:ebb {:reviewers ["burinc"]}
+                                      :raygui-jlt {:reviewers ["burinc"] :automerge true}
+                                      :raylib-jlt {:reviewers ["burinc"] :automerge "yes"}
                                       :glitter {}
                                       :ensemble {:reviewers []}
                                       :ents {:reviewers [""]}}})]
-    (is (= {:reviewers ["burinc"]} (get cfg "ebb")))
+    (is (= {:reviewers ["burinc"] :automerge false} (get cfg "ebb")))
+    (is (= {:reviewers ["burinc"] :automerge true} (get cfg "raygui-jlt")))
+    (is (= {:reviewers ["burinc"] :automerge false} (get cfg "raylib-jlt")) "only a literal true")
     (doseq [r ["glitter" "ensemble" "ents"]]
       (is (= {:error "no reviewers in fleet.json bump.<repo>"} (get cfg r)) r)))
   (is (= {} (bump/bump-config {})))
@@ -196,7 +200,7 @@
                    (str/ends-with? path "/rules/branches/main") rules
                    (str/includes? path "/pulls?head=") pulls
                    (str/includes? path "/compare/") (if (fn? compare) (compare) compare)
-                   (str/ends-with? path "/git/ref/heads/antq/bump")
+                   (str/includes? path "/git/ref/heads/antq/")
                    (cond (fn? ref) (ref)
                          ref ref
                          (fn? compare) (throw (http-error 404))
@@ -246,9 +250,11 @@
     (with-out-str (reset! r (f)))
     @r))
 
-(defn- run-bump [opts]
+(defn- run-bump
+  "Run ebb through one lane (opts :lane, default :deps) over fake-ctx."
+  [opts]
   (let [[ctx calls] (fake-ctx opts)
-        res (with-out-str-result #(bump/bump-repo! ctx "ebb"))]
+        res (with-out-str-result #(bump/bump-repo! ctx "ebb" (or (:lane opts) :deps)))]
     [res calls]))
 
 (deftest bump-repo-opens-pr-test
@@ -257,13 +263,16 @@
         rev  (first (filter #(str/ends-with? (nth % 2) "/pulls/12/requested_reviewers") @calls))
         push (find-sh calls #(= "push" (second %)))
         upg  (find-sh calls #(some #{"--upgrade"} %))]
-    (is (= {:repo "ebb" :outcome :opened :reason nil :pr-url "https://github.com/o/ebb/pull/12"} res))
+    (is (= {:repo "ebb" :lane :deps :outcome :opened :reason nil :pr-url "https://github.com/o/ebb/pull/12"} res))
     (is (= {:title bump/pr-title :head "antq/bump" :base "main"
             :body (bump/pr-body
-                   (let [c (bump/classify (report))]
-                     {:bumped (:bump c) :held (:held c) :unresolved (:unresolved c)
-                      :pin {:bump? true :reason nil} :target "0.8.32"}))}
+                   (let [c (bump/classify (report))
+                         no-jolt #(vec (remove (fn [e] (= "jolt-lang/jolt" (:name e))) %))]
+                     {:bumped (no-jolt (:bump c)) :held (:held c) :unresolved (:unresolved c)
+                      :not-rewritten [] :jolt-partial? false :pin nil :target nil}))}
            (nth post 3)))
+    (is (not (str/includes? (:body (nth post 3)) "| jolt-lang/jolt | .github")))
+    (is (not (str/includes? (:body (nth post 3)) "### Jolt")))
     (is (= {:reviewers ["alice" "bob"]} (nth rev 3)))
     (is (some #{"--force-with-lease=refs/heads/antq/bump:"} (nth push 3)))
     (is (not (some #{"--force"} (nth push 3))))
@@ -272,8 +281,8 @@
     (is (= {"W" "1"} (select-keys (nth (find-sh calls #(= "clone" (second %))) 2) ["R" "W"])))
     (is (some #{"HEAD:refs/heads/antq/bump"} (nth push 3)))
     (is (= {"W" "1"} (select-keys (nth push 2) ["R" "W"])))
-    (is (not (some #{"--exclude=jolt-lang/jolt"} (nth upg 3))))
-    (is (= "/w/ebb" (nth push 1)))
+    (is (some #{"--exclude=jolt-lang/jolt"} (nth upg 3)))
+    (is (= "/w/ebb-deps" (nth push 1)))
     (is (some #{"https://github.com/o/ebb"} (nth (find-sh calls #(= "clone" (second %))) 3)))))
 
 (deftest bump-repo-no-ruleset-test
@@ -305,11 +314,14 @@
     (is (nil? (find-sh calls #(some #{"commit"} %))))))
 
 (deftest bump-repo-nothing-rewritten-is-skipped-test
-  (let [[res calls] (run-bump {:porcelain "" :after (report)})]
+  (let [[res calls] (run-bump {:porcelain "" :after (report) :lane :jolt})]
     (is (= :skipped (:outcome res)))
     (is (str/starts-with? (:reason res) "antq couldn't rewrite any pin, update by hand: "))
     (is (str/includes? (:reason res) "jolt-lang/jolt in .github/workflows/ci.yml: 0.8.27 \u2192 0.8.32"))
-    (is (nil? (find-sh calls #(some #{"commit"} %))))))
+    (is (nil? (find-sh calls #(some #{"commit"} %)))))
+  (let [[res _] (run-bump {:porcelain "" :after (report)})]
+    (is (= :skipped (:outcome res)))
+    (is (not (str/includes? (:reason res) "jolt-lang/jolt in")) "the deps lane leaves the Jolt pin alone")))
 
 (deftest bump-repo-antq-crash-test
   (let [[res _] (run-bump {:report-exit 2})]
@@ -320,14 +332,46 @@
 (deftest bump-repo-pin-held-test
   ;; the fixture canary fails glitter at the target version 0.8.32
   (let [[ctx calls] (fake-ctx)
-        res  (bump/bump-repo! (assoc-in ctx [:config "glitter"] {:reviewers ["a"]}) "glitter")
+        res  (bump/bump-repo! (assoc-in ctx [:config "glitter"] {:reviewers ["a"]}) "glitter" :jolt)]
+    (is (= :no-change (:outcome res)))
+    (is (str/starts-with? (:reason res) "Jolt pin stays: canary at jolt 0.8.32: "))
+    (is (nil? (find-sh calls #(some #{"--upgrade"} %))))
+    (is (empty? (filter #(#{:post :patch} (second %)) (gh-calls calls))))))
+
+(deftest bump-repo-jolt-lane-opens-its-own-pr-test
+  (let [[ctx calls] (fake-ctx)
+        ctx  (assoc-in ctx [:config "ebb" :automerge] true)
+        res  (with-out-str-result #(bump/bump-repo! ctx "ebb" :jolt))
         upg  (find-sh calls #(some #{"--upgrade"} %))
+        push (find-sh calls #(= "push" (second %)))
+        commit (find-sh calls #(some #{"commit"} %))
         post (first (filter #(and (= :post (second %)) (str/ends-with? (nth % 2) "/pulls")) @calls))
-        body (:body (nth post 3))]
-    (is (= :opened (:outcome res)))
-    (is (some #{"--exclude=jolt-lang/jolt"} (nth upg 3)))
-    (is (not (str/includes? body "| jolt-lang/jolt |")))
-    (is (str/includes? body "Jolt pin not moved"))))
+        {:keys [title head body]} (nth post 3)]
+    (is (= {:repo "ebb" :lane :jolt :outcome :opened :reason nil :pr-url "https://github.com/o/ebb/pull/12"} res))
+    (is (some #{"--focus=jolt-lang/jolt"} (nth upg 3)))
+    (is (not (some #{"--exclude=jolt-lang/jolt"} (nth upg 3))))
+    (is (some #{"HEAD:refs/heads/antq/jolt"} (nth push 3)))
+    (is (some #{"--force-with-lease=refs/heads/antq/jolt:"} (nth push 3)))
+    (is (= "/w/ebb-jolt" (nth push 1)))
+    (is (= "Bump Jolt to 0.8.32" (last (nth commit 3))))
+    (is (= "Bump Jolt to 0.8.32" title))
+    (is (= "antq/jolt" head))
+    (is (str/includes? body "| jolt-lang/jolt | .github/workflows/ci.yml | 0.8.27 | 0.8.32 |"))
+    (is (not (str/includes? body "jolt-lang/nrepl")))
+    (is (str/includes? body "Jolt pin moved to 0.8.32"))
+    (is (str/ends-with? body bump/automerge-marker))
+    (is (some #(str/includes? (nth % 2) "/pulls?head=o:antq/jolt&state=all") (gh-calls calls)))))
+
+(deftest jolt-pr-body-marker-test
+  (let [e {:name "jolt-lang/jolt" :file "ci.yml" :version "0.8.27" :latest-version "0.8.32"}
+        b #(bump/jolt-pr-body (merge {:bumped [e] :not-rewritten [] :jolt-partial? false
+                                      :target "0.8.32" :automerge? true} %))]
+    (is (str/includes? (b {}) bump/automerge-marker))
+    (is (not (str/includes? (b {:automerge? false}) bump/automerge-marker)))
+    (is (str/includes? (b {:automerge? false}) "The reviewer decides."))
+    (is (not (str/includes? (b {:jolt-partial? true}) bump/automerge-marker)))
+    (is (str/includes? (b {:jolt-partial? true}) "won't merge by itself"))
+    (is (not (str/includes? (b {:not-rewritten [e]}) bump/automerge-marker)))))
 
 (deftest bump-repo-fails-closed-on-compare-error-test
   (let [[res calls] (run-bump {:compare (fn [] (throw (http-error 500)))})]
@@ -415,7 +459,7 @@
                     {:exit 1 :out held-only :err ""})
                 (apply (:sh ctx) dir env args)))
         res (bump/bump-repo! (assoc ctx :sh sh) "ebb")]
-    (is (= {:repo "ebb" :outcome :failed
+    (is (= {:repo "ebb" :lane :deps :outcome :failed
             :reason "antq changed files but the report lists nothing to bump" :pr-url nil}
            res))
     (is (nil? (find-sh calls #(some #{"commit"} %))))
@@ -473,7 +517,7 @@
 (deftest bump-repo-lists-unrewritten-pins-test
   (let [leftover (first (filter #(and (= "jolt-lang/jolt" (:name %)) (= "0.8.27" (:version %))) (report)))
         after    (conj (vec (remove bump/jolt-upgradable? (report))) leftover)
-        [res calls] (run-bump {:after after})
+        [res calls] (run-bump {:after after :lane :jolt})
         post (first (filter #(and (= :post (second %)) (str/ends-with? (nth % 2) "/pulls")) @calls))
         body (:body (nth post 3))
         bumped-section (subs body (str/index-of body "### Bumped") (str/index-of body "### Not rewritten"))]

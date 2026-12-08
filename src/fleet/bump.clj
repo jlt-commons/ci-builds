@@ -1,7 +1,10 @@
 (ns fleet.bump
   "The daily bump sweep. yeesun, a fork of antq that understands Jolt pins,
-  runs over each opted-in Jolt project repository and the sweep opens one pull
-  request per repository for a human to review. It never merges.
+  runs over each opted-in Jolt project repository in two lanes, each with its
+  own branch and pull request. The jolt lane (antq/jolt) moves only the Jolt
+  pin; the deps lane (antq/bump) moves everything else and waits for a person
+  to review it. The sweep itself never merges: fleet.automerge merges a clean
+  jolt-lane PR once its checks pass, for repos opted in with automerge.
 
   This namespace holds the pure parts: reading the bump block of fleet.json,
   sorting an antq JSON report into what to bump, what to hold and what could
@@ -23,16 +26,17 @@
        (every? #(and (string? %) (not (str/blank? %))) reviewers)))
 
 (defn bump-config
-  "The bump block of a parsed fleet.json as {\"repo\" {:reviewers [..]}}. A
-  repository without usable reviewers (missing, not a vector, empty, or with a
-  blank or non-string entry) maps to {:error ..} and never to a default
-  reviewer. An absent or nil block gives {}."
+  "The bump block of a parsed fleet.json as {\"repo\" {:reviewers [..]
+  :automerge bool}}. :automerge is true only for a literal true. A repository
+  without usable reviewers (missing, not a vector, empty, or with a blank or
+  non-string entry) maps to {:error ..} and never to a default reviewer. An
+  absent or nil block gives {}."
   [fleet]
   (into {}
         (map (fn [[repo conf]]
                [(name repo)
                 (if (valid-reviewers? (:reviewers conf))
-                  {:reviewers (:reviewers conf)}
+                  {:reviewers (:reviewers conf) :automerge (true? (:automerge conf))}
                   {:error no-reviewers})]))
         (:bump fleet)))
 
@@ -154,10 +158,12 @@
          rules)))
 
 (defn branch-action
-  "What the sweep does with antq/bump: :create, :refresh (with the open PR's
-  number) or :skip (with a reason). A branch whose latest PR was closed
-  unmerged, or that carries a commit from anyone but the bot, is left alone."
-  [{:keys [branch-exists? latest-pr commit-logins bot-login]}]
+  "What the sweep does with its branch (default antq/bump): :create, :refresh
+  (with the open PR's number) or :skip (with a reason). A branch whose latest
+  PR was closed unmerged, or that carries a commit from anyone but the bot, is
+  left alone."
+  [{:keys [branch-exists? latest-pr commit-logins bot-login branch]
+    :or {branch "antq/bump"}}]
   (let [closed-unmerged? (and latest-pr
                               (= "closed" (:state latest-pr))
                               (nil? (:merged_at latest-pr)))]
@@ -165,11 +171,11 @@
       (and branch-exists? closed-unmerged?)
       {:action :skip :pr-number (:number latest-pr)
        :reason (str "bump PR #" (:number latest-pr)
-                    " was closed without merging; delete antq/bump to re-enable")}
+                    " was closed without merging; delete " branch " to re-enable")}
 
       (and branch-exists? (some #(not= bot-login %) commit-logins))
       {:action :skip :pr-number nil
-       :reason "antq/bump has commits from someone other than the bot"}
+       :reason (str branch " has commits from someone other than the bot")}
 
       (and latest-pr (= "open" (:state latest-pr)))
       {:action :refresh :pr-number (:number latest-pr) :reason nil}
@@ -181,11 +187,26 @@
 
 (def pr-title "Bump Jolt deps")
 
+(defn jolt-pr-title [target] (str "Bump Jolt to " target))
+
+(def automerge-marker
+  "The line a jolt-lane PR body carries when fleet.automerge may merge it."
+  "<!-- fleet:automerge -->")
+
 (def ^:private opening
   "Opened by the ci-builds bump sweep. It never merges. If you push to antq/bump (including Update branch), the sweep stops refreshing it. If you close this PR without merging, the sweep leaves this repo alone until the branch is deleted.")
 
 (def ^:private closing
   "Green CI here means this project's checks passed on these versions. It doesn't mean the bump is safe to merge. The reviewer decides.")
+
+(def ^:private jolt-opening
+  "Opened by the ci-builds bump sweep. It moves only the Jolt pin; other dependency bumps come in their own PR from antq/bump. If you push to antq/jolt (including Update branch), the sweep stops refreshing it. If you close this PR without merging, the sweep leaves antq/jolt alone until the branch is deleted.")
+
+(def ^:private jolt-auto-closing
+  "ci-builds merges this PR by itself (fleet:automerge) once every workflow run on it has passed, after checking again that the diff changes nothing but Jolt version numbers in workflow files.")
+
+(def ^:private jolt-no-auto
+  "This PR won't merge by itself: some Jolt pins couldn't be rewritten. A person reviews and merges it.")
 
 (defn- github-repo-url
   "https://github.com/o/r for a GitHub remote URL (https or git@ form, with or
@@ -268,6 +289,32 @@
        true
        (conj closing)))))
 
+(defn jolt-pr-body
+  "The jolt lane's PR body, markdown. bumped holds the rewritten
+  jolt-lang/jolt entries, not-rewritten those antq left, jolt-partial? says
+  some pins stayed behind, target is the Jolt version and automerge? whether
+  the repo opted in. Only a clean rewrite in an opted-in repo carries the
+  automerge-marker."
+  [{:keys [bumped not-rewritten jolt-partial? target automerge?]}]
+  (let [clean? (and (seq bumped) (empty? not-rewritten) (not jolt-partial?))]
+    (str/join
+     "\n\n"
+     (cond-> [jolt-opening
+              (str "### Bumped\n\n" (bumped-table bumped))]
+       (seq not-rewritten)
+       (conj (str "### Not rewritten (update by hand)\n\n"
+                  (str/join "\n" (map not-rewritten-bullet not-rewritten))))
+       true
+       (conj (str "### Jolt\n\n"
+                  (if jolt-partial?
+                    "Jolt pin partly moved: some pins couldn't be rewritten (see Not rewritten)."
+                    (str "Jolt pin moved to " target
+                         "; the fleet canary passed at that version (https://jlt-commons.github.io/fleet/)."))))
+       true
+       (conj (cond (and automerge? clean?) (str jolt-auto-closing "\n\n" automerge-marker)
+                   automerge?              jolt-no-auto
+                   :else                   closing))))))
+
 ;;; ------------------------------------------------- verify the rewrite
 
 (defn- entry-key [e] [(:name e) (:file e) (:version e)])
@@ -345,29 +392,30 @@
       report)))
 
 (defn- check-branch
-  "The branch-action for antq/bump plus :head-sha, the branch's current head
+  "The branch-action for branch plus :head-sha, the branch's current head
   (nil when absent). A 404 from the ref call means the branch is absent. Any
   other error propagates, because branch-action reads an empty commit list as
   no foreign commits. A branch that exists but can't be compared with the
   default branch (404 from the compare call) ends the run as :failed."
-  [{:keys [gh owner bot]} repo default]
+  [{:keys [gh owner bot]} repo default branch]
   (let [base      (str "repos/" owner "/" repo)
-        ref       (try {:found ((:get-json gh) (str base "/git/ref/heads/antq/bump"))}
+        ref       (try {:found ((:get-json gh) (str base "/git/ref/heads/" branch))}
                        (catch Exception e
                          (if (= 404 (github/status-of e)) {:found nil} (throw e))))
-        latest-pr (first ((:get-json gh) (str base "/pulls?head=" owner ":antq/bump&state=all")))
-        compared  (try {:found ((:get-json gh) (str base "/compare/" default "...antq/bump"))}
+        latest-pr (first ((:get-json gh) (str base "/pulls?head=" owner ":" branch "&state=all")))
+        compared  (try {:found ((:get-json gh) (str base "/compare/" default "..." branch))}
                        (catch Exception e
                          (if (= 404 (github/status-of e)) {:found nil} (throw e))))
         exists?   (some? (:found ref))]
     (when (and exists? (nil? (:found compared)))
       (finish! {:outcome :failed
-                :reason (str "antq/bump exists but GitHub can't compare it with "
+                :reason (str branch " exists but GitHub can't compare it with "
                              default "; check it by hand")}))
     (assoc (branch-action {:branch-exists? exists?
-                    :latest-pr      latest-pr
-                    :commit-logins  (mapv #(get-in % [:author :login]) (:commits (:found compared)))
-                    :bot-login      (:login bot)})
+                           :latest-pr      latest-pr
+                           :commit-logins  (mapv #(get-in % [:author :login]) (:commits (:found compared)))
+                           :bot-login      (:login bot)
+                           :branch         branch})
            :head-sha (get-in ref [:found :object :sha]))))
 
 (defn- request-reviewers!
@@ -390,19 +438,26 @@
 (defn- open-pr!
   "Create the PR and request reviewers. A reviewer failure after the PR exists
   still reports :opened, so the PR isn't lost behind a failure. A failure
-  between the push and this call leaves antq/bump pushed with only bot commits
-  and no open PR, and the next run takes :create and recovers."
-  [{:keys [gh owner] :as ctx} repo default body]
+  between the push and this call leaves the branch pushed with only bot
+  commits and no open PR, and the next run takes :create and recovers."
+  [{:keys [gh owner] :as ctx} repo default branch title body]
   (let [pr  ((:post-json gh) (str "repos/" owner "/" repo "/pulls")
-                             {:title pr-title :head "antq/bump" :base default :body body})
+                             {:title title :head branch :base default :body body})
         err (request-reviewers! ctx repo (:number pr))]
     {:outcome :opened
      :reason  (when err (str "PR opened but requesting reviewers failed: " err))
      :pr-url  (:html_url pr)}))
 
+(def lane-branch
+  "The branch each lane pushes and opens its PR from."
+  {:jolt "antq/jolt" :deps "antq/bump"})
+
+(defn- jolt-entry? [e] (= "jolt-lang/jolt" (:name e)))
+
 (defn- bump!
-  [{:keys [gh sh owner config status bot write-env work-dir dry-run?] :as ctx} repo]
-  (let [conf (get config repo)
+  [{:keys [gh sh owner config status bot write-env work-dir dry-run?] :as ctx} repo lane]
+  (let [branch (lane-branch lane)
+        conf (get config repo)
         _    (when (:error conf) (finish! {:outcome :skipped :reason (:error conf)}))
         base (str "repos/" owner "/" repo)
         info (step "reading the repository" #((:get-json gh) base))
@@ -413,10 +468,10 @@
                     #((:get-json gh) (str base "/rules/branches/" default)))
         _    (when-not (review-rule-ok? rules)
                (finish! {:outcome :skipped :reason skip-no-rule}))
-        act  (step "checking antq/bump" #(check-branch ctx repo default))
+        act  (step (str "checking " branch) #(check-branch ctx repo default branch))
         _    (when (= :skip (:action act))
                (finish! {:outcome :skipped :reason (:reason act)}))
-        dir  (str work-dir "/" repo)
+        dir  (str work-dir "/" repo "-" (name lane))
         _    (step "git clone"
                    #(let [{:keys [exit err]}
                           (sh nil write-env "git" "clone" "--depth" "1" "--branch" default
@@ -428,16 +483,23 @@
                          #(classify (parse-report (run-antq! ctx dir report-args))))
         target (jolt-target classified)
         pin    (pin-decision status repo target)
-        pre    (cond->> (:bump classified)
-                 (not (:bump? pin)) (remove #(= "jolt-lang/jolt" (:name %))))
+        _    (when (and (= :jolt lane) (not (:bump? pin)))
+               (finish! {:outcome :no-change
+                         :reason (when (:reason pin) (str "Jolt pin stays: " (:reason pin)))}))
+        pre    (if (= :jolt lane)
+                 (filterv jolt-entry? (:bump classified))
+                 (vec (remove jolt-entry? (:bump classified))))
         _    (step "antq upgrade"
                    #(parse-report
                      (run-antq! ctx dir
-                                (cond-> ["--jolt" "--upgrade" "--force" "--reporter=json"]
-                                  (not (:bump? pin)) (conj "--exclude=jolt-lang/jolt")))))
+                                (conj ["--jolt" "--upgrade" "--force" "--reporter=json"]
+                                      (if (= :jolt lane)
+                                        "--focus=jolt-lang/jolt"
+                                        "--exclude=jolt-lang/jolt")))))
         after (step "antq re-check"
                     #(parse-report (run-antq! ctx dir report-args)))
-        {:keys [bumped not-rewritten jolt-partial?]} (verify-bumps pre after pin target)
+        {:keys [bumped not-rewritten jolt-partial?]}
+        (verify-bumps pre after (if (= :jolt lane) pin {:bump? false}) target)
         ;; Tracked files only, matching what `commit -am` commits: the Clojure
         ;; CLI leaves an untracked .cpcache/ in the clone.
         dirty (step "git status"
@@ -453,17 +515,22 @@
         _    (when (empty? bumped)
                (finish! {:outcome :failed
                          :reason "antq changed files but the report lists nothing to bump"}))
+        title (if (= :jolt lane) (jolt-pr-title target) pr-title)
         {:keys [login id]} bot
         _    (step "git commit"
                    #(let [{:keys [exit err]}
                           (sh dir {} "git" "-c" (str "user.name=" login)
                               "-c" (str "user.email=" id "+" login "@users.noreply.github.com")
-                              "commit" "-am" "Bump Jolt deps")]
+                              "commit" "-am" title)]
                       (when-not (zero? exit)
                         (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
-        body (pr-body {:bumped bumped :held (:held classified)
-                       :unresolved (:unresolved classified) :not-rewritten not-rewritten
-                       :jolt-partial? jolt-partial? :pin pin :target target})]
+        body (if (= :jolt lane)
+               (jolt-pr-body {:bumped bumped :not-rewritten not-rewritten
+                              :jolt-partial? jolt-partial? :target target
+                              :automerge? (:automerge conf)})
+               (pr-body {:bumped bumped :held (:held classified)
+                         :unresolved (:unresolved classified) :not-rewritten not-rewritten
+                         :jolt-partial? false :pin nil :target nil}))]
     (when dry-run?
       (println (:out (sh dir {} "git" "show" "--stat" "HEAD")))
       (println (:out (sh dir {} "git" "show" "--format=" "HEAD")))
@@ -472,15 +539,15 @@
     (step "git push"
           #(let [{:keys [exit err]}
                  (sh dir write-env "git" "push"
-                     (str "--force-with-lease=refs/heads/antq/bump:" (:head-sha act))
-                     "origin" "HEAD:refs/heads/antq/bump")]
+                     (str "--force-with-lease=refs/heads/" branch ":" (:head-sha act))
+                     "origin" (str "HEAD:refs/heads/" branch))]
              (when-not (zero? exit)
                (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
     (if (= :create (:action act))
-      (step "opening the pull request" #(open-pr! ctx repo default body))
+      (step "opening the pull request" #(open-pr! ctx repo default branch title body))
       (step "refreshing the pull request"
             #(let [pr  ((:patch-json gh) (str base "/pulls/" (:pr-number act))
-                                         {:title pr-title :body body})
+                                         {:title title :body body})
                    ;; The ruleset dismisses approvals on push, so ask again.
                    err (request-reviewers! ctx repo (:number pr))]
                {:outcome :refreshed
@@ -492,11 +559,13 @@
   ["GH_TOKEN" "WRITE_AUTH" "READ_AUTH"])
 
 (defn bump-repo!
-  "Run one repository through the bump sweep: check the review rule and the
-  antq/bump branch, clone, run antq, push antq/bump and open or refresh the
-  PR. Returns {:repo :outcome :reason :pr-url}, outcome one of :skipped
-  :no-change :dry-run :opened :refreshed :failed. It never throws and the PR
-  is left for a person to review.
+  "Run one repository through one lane of the bump sweep (lane :jolt or
+  :deps, default :deps): check the review rule and the lane's branch, clone,
+  run antq, push the branch and open or refresh the PR. The jolt lane moves
+  only the Jolt pin, and only when the canary passed the target for this
+  repo; the deps lane moves everything but the Jolt pin. Returns {:repo :lane
+  :outcome :reason :pr-url}, outcome one of :skipped :no-change :dry-run
+  :opened :refreshed :failed. It never throws and never merges.
 
   ctx: :gh (client with the repo-scoped write token), :sh (fn of dir env & args,
   default sh), :owner, :config, :status, :bot {:login :id}, :antq-cmd,
@@ -504,13 +573,14 @@
   environment, default the real one). Every child process gets :base-env
   minus GH_TOKEN, WRITE_AUTH and READ_AUTH, with the step's own env merged in,
   so code in the cloned repo never sees a credential it wasn't handed."
-  [ctx repo]
-  (let [raw  (or (:sh ctx) sh)
-        base (apply dissoc (or (:base-env ctx) (into {} (System/getenv))) secret-env)
-        ctx  (assoc ctx :sh (fn [dir env & args] (apply raw dir (merge base env) args)))
-        res (try
-              (bump! ctx repo)
-              (catch Throwable e
-                (or (::result (ex-data e))
-                    {:outcome :failed :reason (str "unexpected: " (or (ex-message e) (str e)))})))]
-    (into {:repo repo :reason nil :pr-url nil} res)))
+  ([ctx repo] (bump-repo! ctx repo :deps))
+  ([ctx repo lane]
+   (let [raw  (or (:sh ctx) sh)
+         base (apply dissoc (or (:base-env ctx) (into {} (System/getenv))) secret-env)
+         ctx  (assoc ctx :sh (fn [dir env & args] (apply raw dir (merge base env) args)))
+         res (try
+               (bump! ctx repo lane)
+               (catch Throwable e
+                 (or (::result (ex-data e))
+                     {:outcome :failed :reason (str "unexpected: " (or (ex-message e) (str e)))})))]
+     (into {:repo repo :lane lane :reason nil :pr-url nil} res))))

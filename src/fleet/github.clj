@@ -52,10 +52,13 @@
 
 (defn- default-request
   "No redirects: the client would replay the Authorization header to a
-  redirect target on any host. A request carries :method (:post or :patch for
-  the writes, otherwise a GET) and, for the writes, a string :body."
+  redirect target on any host. A request carries :method (:post, :patch,
+  :put or :delete for the writes, otherwise a GET) and, for the writes with a
+  payload, a string :body."
   [req]
-  (let [send (case (:method req) :post http/post :patch http/patch http/get)]
+  (let [send (case (:method req)
+               :post http/post :patch http/patch :put http/put :delete http/delete
+               http/get)]
     (send (:url req) (assoc (dissoc req :url :method) :follow-redirects false))))
 
 (defn- request!
@@ -115,10 +118,11 @@
 
 (defn client
   "A map of fns {:get-json :get-raw :get-paginated :get-redirected-log
-  :post-json :patch-json}, each taking a path (\"repos/o/r\", \"/repos/o/r\" or a full URL). opts: :token, :request (a fn
+  :post-json :patch-json :put-json :delete}, each taking a path (\"repos/o/r\", \"/repos/o/r\" or a full URL). opts: :token, :request (a fn
   from {:url :headers :throw-exceptions, plus :method and :body on writes} to
-  {:status :headers :body}). :post-json and :patch-json take a path and a map
-  to send as JSON, and return the parsed reply."
+  {:status :headers :body}). :post-json, :patch-json and :put-json take a path
+  and a map to send as JSON, and return the parsed reply. :delete takes a path
+  and returns nil."
   [opts]
   {:get-json      (fn [path] (parse (:body (request! opts path json-accept))))
    :get-raw       (fn [path] (:body (request! opts path "application/vnd.github.raw+json")))
@@ -134,7 +138,10 @@
    :post-json     (fn [path data]
                     (parse (:body (request! opts path json-accept :post (json/generate-string data)))))
    :patch-json    (fn [path data]
-                    (parse (:body (request! opts path json-accept :patch (json/generate-string data)))))})
+                    (parse (:body (request! opts path json-accept :patch (json/generate-string data)))))
+   :put-json      (fn [path data]
+                    (parse (:body (request! opts path json-accept :put (json/generate-string data)))))
+   :delete        (fn [path] (request! opts path json-accept :delete) nil)})
 
 (defn env-client
   "A client with the token from GH_TOKEN (none when unset)."
