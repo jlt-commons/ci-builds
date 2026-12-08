@@ -22,8 +22,10 @@ when it merges, and a tag moves that section under its version number.
 
 - `jolt fleet:bump <repo>` prints one JSON line per branch, `antq/jolt` first,
   where it used to print one line per repo.
-- raygui-jlt is the first repo opted into automerge. Merging also needs the
-  jlt-commons-ci App on the bypass list of its `bump review` ruleset.
+- All 11 bump repos are opted into automerge, raygui-jlt first. Each repo's
+  `bump review` ruleset lets the jlt-commons-ci App bypass it for pull requests
+  only. ebb's review rule moved out of `main-branch-rules` into its own
+  `bump review` ruleset for this, so the App can't force-push or delete there.
 
 ## 0.1.0 (2026-12-06)
 

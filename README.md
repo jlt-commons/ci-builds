@@ -303,9 +303,9 @@ App already has.
 To switch a project on:
 
 1. Add the jlt-commons-ci App to the `bump review` ruleset's bypass list, "For
-   pull requests only". ebb keeps its review rule inside `main-branch-rules`,
-   so move that rule into its own `bump review` ruleset first, or the bypass
-   also covers force-push and deletion.
+   pull requests only". Keep the review rule in a ruleset of its own, as every
+   fleet repo now does, because a bypass on a ruleset that also blocks
+   force-push and deletion would lift those too.
 2. Set `"automerge": true` on its `bump` entry.
 3. Once an `antq/jolt` pull request is open, run `automerge` by hand with
    `repos=<repo>` and `dry-run` ticked. The log should say `would merge`.
