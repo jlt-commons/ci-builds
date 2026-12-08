@@ -5,6 +5,8 @@ when it merges, and a tag moves that section under its version number.
 
 ## Unreleased
 
+## 0.2.0 (2026-12-09)
+
 ### Added
 
 - The bump sweep opens the Jolt pin in its own pull request, "Bump Jolt to
