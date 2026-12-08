@@ -1,0 +1,43 @@
+# Changelog
+
+What changed in ci-builds, newest first. Each change goes under Unreleased
+when it merges, and a tag moves that section under its version number.
+
+## Unreleased
+
+### Added
+
+- The bump sweep opens the Jolt pin in its own pull request, "Bump Jolt to
+  x.y.z" from `antq/jolt`. Library bumps stay in "Bump Jolt deps" from
+  `antq/bump` and still wait for a reviewer (#30).
+- `automerge.yml` runs every 30 minutes and merges an `antq/jolt` pull request
+  in repos with `"automerge": true` under `bump` in `fleet.json`. It merges
+  only when the bot opened the PR and made every commit, the canary passed the
+  version for that repo, CI on the changed workflow passed, and every changed
+  line differs from the old one only in the Jolt version. Anything else stays
+  open for a person, with the reason in the run log (#30).
+- `jolt fleet:automerge <repo>` and `jolt fleet:bump-repos --automerge`.
+
+### Changed
+
+- `jolt fleet:bump <repo>` prints one JSON line per branch, `antq/jolt` first,
+  where it used to print one line per repo.
+- raygui-jlt is the first repo opted into automerge. Merging also needs the
+  jlt-commons-ci App on the bypass list of its `bump review` ruleset.
+
+## 0.1.0 (2026-12-06)
+
+The first tagged release. It covers what the repo had grown into by then:
+
+- `fanout.yml` dispatches every `fleet.json` project's own CI at one jolt
+  version and works out a result per project.
+- `canary.yml` runs the fleet against the latest jolt release and the nightly
+  every 15 minutes, and keeps one issue open while jolt breaks something.
+- The fleet dashboard at https://jlt-commons.github.io/fleet/, fed by
+  `status.json`, `history.json` and the dependency graph in `deps.json` on the
+  `status` branch.
+- The daily bump sweep (`bump.yml`), which runs yeesun over all 11 opted-in
+  repos and opens a reviewed pull request per repo. Since #27 the canary also
+  starts it as soon as a new jolt release passes. Since #28 it uses jolt-crypto
+  0.6.0 and http-client 0.1.13.
+- `site.yml`, the reusable docs-site build for docs-engine projects.

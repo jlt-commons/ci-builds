@@ -4,6 +4,8 @@ Fleet CI for [jlt-commons](https://github.com/jlt-commons): build every project
 against the jolt versions that matter, and show the result on one dashboard at
 <https://jlt-commons.github.io/fleet/>.
 
+What changed between versions is in [CHANGELOG.md](CHANGELOG.md).
+
 ## Why
 
 Each project pins the jolt it builds against. When a new jolt ships, the
