@@ -3,6 +3,7 @@
   (:require [babashka.fs :as fs]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
+            [fleet.automerge :as automerge]
             [fleet.bump :as bump]
             [fleet.cli :as cli])
   (:import (java.io StringWriter)))
@@ -344,7 +345,8 @@
   "Run bump-main with bump-repo! redefined; {:rc :out :err :ctx :calls}."
   [args env result]
   (let [seen (atom [])
-        r (with-redefs [bump/bump-repo! (fn [ctx repo] (swap! seen conj [ctx repo]) result)]
+        r (with-redefs [bump/bump-repo! (fn [ctx repo lane] (swap! seen conj [ctx repo lane])
+                                          (if (map? result) (assoc result :lane lane) result))]
             (run #(cli/bump-main args env {:gh {}})))]
     (assoc r :ctx (ffirst @seen) :calls @seen)))
 
@@ -385,7 +387,8 @@
     (is (= "jlt-commons" (:owner c)))
     (is (= {:login "bot" :id "42"} (:bot c)))
     (is (true? (:dry-run? c)))
-    (is (= {"ebb" {:reviewers ["alice"]} "nobody" {:error "no reviewers in fleet.json bump.<repo>"}}
+    (is (= [:jolt :deps] (mapv #(nth % 2) (:calls r))))
+    (is (= {"ebb" {:reviewers ["alice"] :automerge false} "nobody" {:error "no reviewers in fleet.json bump.<repo>"}}
            (:config c)))
     (is (= ["clojure" "-Sdeps"
             "{:aliases {:yeesun {:replace-deps {io.github.jlt-commons/yeesun {:git/sha \"abc1234\"}} :replace-paths []}}}"
@@ -415,9 +418,10 @@
 (deftest bump-main-warns-on-stderr-when-a-repo-is-skipped
   (let [r (run-bump ["ebb"] (bump-env) {:repo "ebb" :outcome :skipped :reason "repo is archived"})]
     (is (= 0 (:rc r)))
-    (is (str/includes? (:err r) "::warning::bump ebb: repo is archived"))
+    (is (str/includes? (:err r) "::warning::bump ebb (jolt): repo is archived"))
+    (is (str/includes? (:err r) "::warning::bump ebb (deps): repo is archived"))
     (is (not (str/includes? (:err r) "basic")))
-    (is (= 1 (count (str/split-lines (str/trim (:out r))))))
+    (is (= 2 (count (str/split-lines (str/trim (:out r))))))
     (is (not (str/includes? (:out r) "::warning"))))
   (is (not (str/includes? (:err (run-bump ["ebb"] (bump-env) {:repo "ebb" :outcome :no-change})) "::warning"))))
 
@@ -426,14 +430,21 @@
     (is (= "me" (:owner c)))
     (is (= "/x/y" (:work-dir c)))))
 
-(deftest bump-main-prints-one-json-line-and-maps-exit-codes
+(deftest bump-main-prints-a-json-line-per-lane-and-maps-exit-codes
   (doseq [[outcome rc] [[:opened 0] [:skipped 0] [:no-change 0] [:refreshed 0] [:failed 1]]]
     (let [res {:repo "ebb" :outcome outcome :reason "r" :pr-url nil}
           r   (run-bump ["ebb"] (bump-env) res)]
       (is (= rc (:rc r)) (str outcome))
-      (is (= {"repo" "ebb" "outcome" (name outcome) "reason" "r" "pr-url" nil}
-             (cheshire.core/parse-string (str/trim (:out r)))))
-      (is (= 1 (count (str/split-lines (str/trim (:out r)))))))))
+      (is (= [{"repo" "ebb" "lane" "jolt" "outcome" (name outcome) "reason" "r" "pr-url" nil}
+              {"repo" "ebb" "lane" "deps" "outcome" (name outcome) "reason" "r" "pr-url" nil}]
+             (mapv cheshire.core/parse-string (str/split-lines (str/trim (:out r))))))))
+  (let [seen (atom 0)
+        r (with-redefs [bump/bump-repo! (fn [_ _ lane] (swap! seen inc)
+                                          {:repo "ebb" :lane lane
+                                           :outcome (if (= :jolt lane) :failed :opened)})]
+            (run #(cli/bump-main ["ebb"] (bump-env) {:gh {}})))]
+    (is (= 1 (:rc r)) "one failed lane fails the step")
+    (is (= 2 @seen) "the deps lane still runs after the jolt lane fails")))
 
 (deftest bump-main-output-never-holds_the_tokens
   (let [r (run-bump ["ebb"] (bump-env) {:repo "ebb" :outcome :opened})]
@@ -442,12 +453,12 @@
 
 (deftest bump-main-keeps-stdout-to-the-json-line
   (let [res {:repo "ebb" :outcome :dry-run :reason nil :pr-url nil}
-        r (with-redefs [bump/bump-repo! (fn [_ _] (println "diff line 1") (println "PR body") res)]
+        r (with-redefs [bump/bump-repo! (fn [_ _ _] (println "diff line 1") (println "PR body") res)]
             (run #(cli/bump-main ["ebb"] (bump-env "DRY_RUN" "true") {:gh {}})))]
     (is (= 0 (:rc r)))
-    (is (= 1 (count (str/split-lines (str/trim (:out r))))))
+    (is (= 2 (count (str/split-lines (str/trim (:out r))))))
     (is (= {"repo" "ebb" "outcome" "dry-run" "reason" nil "pr-url" nil}
-           (cheshire.core/parse-string (str/trim (:out r)))))
+           (cheshire.core/parse-string (first (str/split-lines (:out r))))))
     (is (str/includes? (:err r) "diff line 1"))
     (is (str/includes? (:err r) "PR body"))))
 
@@ -484,3 +495,61 @@
     (is (= 1 (:rc r)))
     (is (str/includes? (:err r) "bump-trigger:"))
     (is (not (fs/exists? out)))))
+
+;;; ---------------------------------------------------------- automerge
+
+(defn- automerge-fleet-file []
+  (let [f (str (tmp-dir) "/fleet.json")]
+    (spit f (str "{\"projects\":[],\"bump\":{\"ebb\":{\"reviewers\":[\"alice\"],\"automerge\":true},"
+                 "\"glitter\":{\"reviewers\":[\"alice\"]},\"nobody\":{}}}"))
+    f))
+
+(deftest bump-repos-automerge-lists-only-opted-in-repos
+  (let [env {"FLEET_JSON" (automerge-fleet-file) "REPOS" ""}]
+    (is (= ["ebb"] (cheshire.core/parse-string
+                    (str/trim (:out (run #(cli/bump-repos-main ["--automerge"] env {})))))))
+    (is (= ["ebb" "glitter" "nobody"]
+           (cheshire.core/parse-string (str/trim (:out (run #(cli/bump-repos-main [] env {})))))))))
+
+(defn- automerge-env [& {:as over}]
+  (let [s (str (tmp-dir) "/status.json")]
+    (spit s "{\"projects\":[]}")
+    (merge {"FLEET_JSON" (automerge-fleet-file) "GH_TOKEN" "tok" "BOT_LOGIN" "bot" "STATUS_JSON" s}
+           over)))
+
+(defn- run-automerge [args env result]
+  (let [seen (atom [])
+        r (with-redefs [automerge/merge-repo! (fn [ctx repo] (swap! seen conj [ctx repo]) result)]
+            (run #(cli/automerge-main args env {:gh {} :now-ms 5})))]
+    (assoc r :ctx (ffirst @seen) :calls @seen)))
+
+(deftest automerge-main-builds-the-ctx-and-is-a-dry-run-by-default
+  (let [r (run-automerge ["ebb"] (automerge-env) {:repo "ebb" :outcome :dry-run})
+        c (:ctx r)]
+    (is (= 0 (:rc r)))
+    (is (= "jlt-commons" (:owner c)))
+    (is (= {:login "bot"} (:bot c)))
+    (is (= 5 (:now-ms c)))
+    (is (true? (:dry-run? c)))
+    (is (true? (get-in c [:config "ebb" :automerge])))
+    (is (= {:projects []} (:status c))))
+  (is (false? (:dry-run? (:ctx (run-automerge ["ebb"] (automerge-env "DRY_RUN" "false") {:outcome :none}))))))
+
+(deftest automerge-main-exit-codes-and-warnings
+  (doseq [[outcome rc warn?] [[:merged 0 false] [:none 0 false] [:waiting 0 false]
+                              [:refused 0 true] [:blocked 0 true] [:failed 1 false]]]
+    (let [r (run-automerge ["ebb"] (automerge-env) {:repo "ebb" :outcome outcome :reason "why"})]
+      (is (= rc (:rc r)) (str outcome))
+      (is (= warn? (str/includes? (:err r) "::warning::automerge ebb: why")) (str outcome))
+      (is (= (name outcome) (get (cheshire.core/parse-string (str/trim (:out r))) "outcome"))))))
+
+(deftest automerge-main-usage-errors
+  (doseq [k ["GH_TOKEN" "BOT_LOGIN" "STATUS_JSON"]]
+    (let [r (run-automerge ["ebb"] (dissoc (automerge-env) k) {})]
+      (is (= 2 (:rc r)) k)
+      (is (str/includes? (:err r) k))
+      (is (empty? (:calls r)))))
+  (is (= 2 (:rc (run-automerge [] (automerge-env) {}))))
+  (let [r (run-automerge ["nope"] (automerge-env) {})]
+    (is (= 2 (:rc r)))
+    (is (empty? (:calls r)))))

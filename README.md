@@ -28,8 +28,10 @@ project. `canary` runs `fan-out` on a schedule against the versions worth
 watching, writes the results to the dashboard's data and keeps one issue open
 while jolt breaks something.
 
-`bump` is the one part that writes to other repositories. It opens a pull
-request that updates a project's dependencies, and it never merges one.
+`bump` and `automerge` are the parts that write to other repositories. `bump`
+opens pull requests that update a project's dependencies and never merges one.
+`automerge` merges only the pull requests that move nothing but the Jolt pin,
+in projects that opted in, once their CI has passed.
 
 Reusing each project's real gate matters. `raygui-jlt` needs raylib natives,
 `glitter-uikit` needs AppKit and GTK4, `glitter-gl` needs a GL context under
@@ -140,8 +142,11 @@ overnight must not change the thing that measures releases.
 
 ### bump
 
-`bump` runs daily at 05:23 UTC and opens one pull request per opted-in project
-with newer dependency versions. It runs [yeesun](https://github.com/jlt-commons/yeesun),
+`bump` runs daily at 05:23 UTC and opens up to two pull requests per opted-in
+project with newer dependency versions. The Jolt pin gets its own pull request,
+"Bump Jolt to <version>" from `antq/jolt`, and everything else goes in "Bump
+Jolt deps" from `antq/bump`. Keeping them apart lets the Jolt one merge by
+itself (see automerge below) while library bumps still wait for a reviewer. It runs [yeesun](https://github.com/jlt-commons/yeesun),
 jlt-commons' fork of antq, in `--jolt` mode to report what is outdated and to
 rewrite the files. The workflow pins the yeesun commit with `YEESUN_SHA`.
 
@@ -187,12 +192,13 @@ A project is skipped, with a reason, when:
 It fails, rather than skips, when `antq/bump` exists but GitHub can't compare it
 with the default branch.
 
-Otherwise the sweep clones the project and runs yeesun, then checks which files
-were really rewritten. It commits as the App bot, pushes with
+Otherwise the sweep clones the project and runs yeesun, once per branch, then
+checks which files were really rewritten. It commits as the App bot, pushes with
 `--force-with-lease`, and opens the pull request or refreshes the one that is
-open. The Jolt runtime pin moves only when the canary's latest cell for the
-project passed at that Jolt version. If it didn't, the pin is held and the pull
-request body says why.
+open. The skip rules above apply to each branch on its own. The Jolt runtime pin
+moves only when the canary's latest cell for the project passed at that Jolt
+version. If it didn't, there is no `antq/jolt` pull request and the run's reason
+for that branch says why.
 
 The body lists what was bumped and in which file, what yeesun couldn't rewrite,
 what Jolt mode held back, and what couldn't be checked. It also says that green
@@ -242,10 +248,63 @@ yeesun, merge the change in jlt-commons/yeesun, set `YEESUN_SHA` to the merge
 commit, and dry-run one project before merging that.
 
 Locally, `jolt fleet:bump-repos` prints the repos to sweep (env `FLEET_JSON`,
-`REPOS`), `jolt fleet:bump <repo>` runs one, and `jolt fleet:bump-trigger`
+`REPOS`), `jolt fleet:bump <repo>` runs one and prints a JSON line per branch,
+and `jolt fleet:bump-trigger`
 says whether the canary would start the sweep (env `STATUS_JSON`, `LATEST`).
 `jolt tasks` lists the
 environment each one reads.
+
+### automerge
+
+`automerge` runs every 30 minutes and merges the `antq/jolt` pull request of
+each project whose `fleet.json` entry sets `automerge`:
+
+```json
+"bump": {"glitter": {"reviewers": ["some-login"], "automerge": true}}
+```
+
+Green CI isn't enough on its own. An older yeesun once dropped lines from
+workflow files while moving the pin, among them an `exit 1` in docs-engine,
+and a dropped `exit 1` can turn a failing CI green. So `fleet:automerge` merges
+only when all of these hold, and otherwise leaves the pull request open with
+the reason in the log:
+
+- The pull request was opened by the App bot from `antq/jolt` in the same
+  repository, isn't a draft, and has only bot commits.
+- Its body carries the automerge marker. The sweep leaves the marker out when a
+  Jolt pin couldn't be rewritten, so a partial bump always goes to a person.
+- The canary passed the version in its title for this project.
+- Every changed file is a modified file under `.github/workflows/`, and every
+  removed line has a matching added line that differs only in `x.y.z` version
+  numbers, moved to that version. A dropped line, a stripped trailing space or
+  any other edit stops it.
+- The head commit is at least 10 minutes old, and every Actions workflow run on
+  it finished as success, skipped or neutral.
+
+The merge is a squash pinned to the head commit it checked, so a push in
+between makes GitHub refuse it. Afterwards it deletes `antq/jolt`.
+
+Merging past the review rule needs the App on the bypass list of the project's
+`bump review` ruleset, set to "For pull requests only". That reverses step 1 of
+the opt-in above, and only projects with `automerge` should get it. Without it
+GitHub refuses the merge and the run reports `blocked`. The token needs
+Contents, Pull requests and Workflows write and Actions read, all of which the
+App already has.
+
+To switch a project on:
+
+1. Add the jlt-commons-ci App to the `bump review` ruleset's bypass list, "For
+   pull requests only". ebb keeps its review rule inside `main-branch-rules`,
+   so move that rule into its own `bump review` ruleset first, or the bypass
+   also covers force-push and deletion.
+2. Set `"automerge": true` on its `bump` entry.
+3. Once an `antq/jolt` pull request is open, run `automerge` by hand with
+   `repos=<repo>` and `dry-run` ticked. The log should say `would merge`.
+
+Run by hand, `automerge` takes `repos` and `dry-run` like `bump`, and scheduled
+runs always merge. Locally, `jolt fleet:bump-repos --automerge` lists the
+opted-in projects and `jolt fleet:automerge <repo>` checks one (env
+`GH_TOKEN`, `BOT_LOGIN`, `STATUS_JSON`, optional `DRY_RUN`).
 
 ## Dependency graph
 
@@ -440,7 +499,7 @@ jolt nrepl-server   # a REPL for editors, writes .nrepl-port
 The tasks are in `deps.edn`: `test`, and the `fleet:` tools the workflows call
 (`fleet:own-pin`, `fleet:uncovered`, `fleet:status`, `fleet:refresh`,
 `fleet:publish`, `fleet:fanout`, `fleet:plan`, `fleet:report`, `fleet:deps`,
-`fleet:deps-publish`, `fleet:bump-repos`, `fleet:bump`, `fleet:bump-trigger`). The prefix keeps
+`fleet:deps-publish`, `fleet:bump-repos`, `fleet:bump`, `fleet:bump-trigger`, `fleet:automerge`). The prefix keeps
 them clear of jolt's own subcommands. Code is in `src/fleet/` and tests in
 `test/fleet/`. The ones that touch GitHub take `GH_TOKEN` from the environment,
 and the network sits behind injected functions, so the suite runs offline.

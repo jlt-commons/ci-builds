@@ -12,6 +12,7 @@
 
  :tasks {test {:doc "Run every fleet.*-test namespace; exit 1 on any failure or error"
                :requires ([clojure.test :as t]
+                          [fleet.automerge-test]
                           [fleet.bump-test]
                           [fleet.canary-test]
                           [fleet.cli-test]
@@ -23,7 +24,8 @@
                           [fleet.refresh-test]
                           [fleet.status-test]
                           [fleet.version-test])
-               :task (let [{:keys [fail error]} (t/run-tests 'fleet.bump-test
+               :task (let [{:keys [fail error]} (t/run-tests 'fleet.automerge-test
+                                                             'fleet.bump-test
                                                              'fleet.canary-test
                                                              'fleet.cli-test
                                                              'fleet.collect-test
@@ -52,7 +54,7 @@
                              :requires ([fleet.cli :as cli])
                              :task (System/exit (cli/deps-publish-main *command-line-args*))}
 
-         fleet:bump-repos {:doc "Print the repos to bump as a JSON array line: (env: FLEET_JSON, REPOS)"
+         fleet:bump-repos {:doc "Print the repos to bump as a JSON array line: [--automerge] (only repos with automerge on; env: FLEET_JSON, REPOS)"
                            :requires ([fleet.cli :as cli])
                            :task (System/exit (cli/bump-repos-main *command-line-args*))}
 
@@ -63,6 +65,10 @@
          fleet:bump {:doc "Run one repo through the bump sweep and print the result as JSON: <repo> (env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_SHA, WRITE_AUTH, READ_AUTH, STATUS_JSON; optional OWNER, FLEET_JSON, DRY_RUN, RUNNER_TEMP)"
                      :requires ([fleet.cli :as cli])
                      :task (System/exit (cli/bump-main *command-line-args*))}
+
+         fleet:automerge {:doc "Merge one repo's antq/jolt PR when it is pin-only, canary-passed and green, and print the result as JSON: <repo> (env: GH_TOKEN, BOT_LOGIN, STATUS_JSON; optional OWNER, FLEET_JSON, DRY_RUN)"
+                          :requires ([fleet.cli :as cli])
+                          :task (System/exit (cli/automerge-main *command-line-args*))}
 
          fleet:fanout {:doc "Dispatch every fleet project against a jolt version and wait: [version] (blank = latest release; env: GH_TOKEN, FLEET_JSON)"
                        :requires ([fleet.cli :as cli])
