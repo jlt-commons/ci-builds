@@ -270,16 +270,23 @@ only when all of these hold, and otherwise leaves the pull request open with
 the reason in the log:
 
 - The pull request was opened by the App bot from `antq/jolt` in the same
-  repository, isn't a draft, and has only bot commits.
+  repository against the default branch, isn't a draft, and the bot both
+  authored and committed every commit on it.
 - Its body carries the automerge marker. The sweep leaves the marker out when a
   Jolt pin couldn't be rewritten, so a partial bump always goes to a person.
 - The canary passed the version in its title for this project.
-- Every changed file is a modified file under `.github/workflows/`, and every
-  removed line has a matching added line that differs only in `x.y.z` version
-  numbers, moved to that version. A dropped line, a stripped trailing space or
-  any other edit stops it.
-- The head commit is at least 10 minutes old, and every Actions workflow run on
-  it finished as success, skipped or neutral.
+- Every changed file is a modified file under `.github/workflows/`. Within each
+  change, every removed line has an added line in the same place that differs
+  only in `x.y.z` version numbers, moved to exactly that version. A dropped or
+  moved line, a stripped trailing space or carriage return, or a version such
+  as `0.8.32-rc1` stops it. The check can't tell a Jolt version from any other
+  `x.y.z`, so it relies on the sweep running yeesun with
+  `--focus=jolt-lang/jolt`.
+- The head commit and the pull request's last update are at least 10 minutes
+  old, every Actions workflow run on the head commit finished as success,
+  skipped or neutral, and at least one of the changed workflow files ran and
+  succeeded. A run of some other workflow doesn't count. If no changed
+  workflow has run after 2 hours, it gives up and leaves the PR to a person.
 
 The merge is a squash pinned to the head commit it checked, so a push in
 between makes GitHub refuse it. Afterwards it deletes `antq/jolt`.

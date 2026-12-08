@@ -5,17 +5,21 @@
 
   The checks, all of which must hold:
   - the PR is open, not a draft, opened by the bot from antq/jolt in the same
-    repository, its body carries bump/automerge-marker, and every commit on it
-    is the bot's;
+    repository against the default branch, its body carries
+    bump/automerge-marker, and the bot authored and committed every commit;
   - its title names a Jolt version that the canary's latest cell passed for
     this repository (bump/pin-decision);
   - every changed file is a modified workflow file under .github/workflows/,
-    and each removed line pairs with an added line that differs only in x.y.z
-    version tokens moved to that version. A dropped line, a stripped trailing
-    space or any other edit fails this check, which is the point: green CI
-    can't be trusted to notice a dropped `exit 1`;
-  - the head commit is at least min-age old, and the head sha has at least one
-    Actions workflow run, every one completed as success, skipped or neutral.
+    and in each change block (a run of removed lines then a run of added
+    lines) the lines pair up one to one, each pair the same except for x.y.z
+    version words moved to that version. A dropped line, a moved line, a
+    stripped trailing space or carriage return or any other edit fails this
+    check, which is the point: green CI can't be trusted to notice a dropped
+    `exit 1`. The check doesn't know which version words are Jolt's; that
+    rests on the sweep running yeesun with --focus=jolt-lang/jolt;
+  - the head commit and the PR's last update are at least min-age old, every
+    Actions workflow run on the head sha completed as success, skipped or
+    neutral, and at least one changed workflow file has a successful run.
 
   The merge itself is a squash pinned to the checked head sha, so a push after
   the checks makes GitHub refuse it."
@@ -32,25 +36,57 @@
 
 ;;; --------------------------------------------------------- the diff
 
-(def ^:private version-re #"\d+\.\d+\.\d+")
+(def ^:private word-re
+  "A run of the characters a version can touch. A version word is one that is
+  entirely v?x.y.z, so 0.8.32.5 and 0.8.32-rc1 are not versions here."
+  #"[0-9A-Za-z._-]+")
 
-(defn- skeleton [line] (str/replace line version-re "\u0000"))
+(def ^:private version-word-re #"(v?)(\d+\.\d+\.\d+)")
+
+(defn- versions [line]
+  (keep #(some-> (re-matches version-word-re %) (nth 2)) (re-seq word-re line)))
+
+(defn- skeleton [line]
+  (str/replace line word-re
+               (fn [w] (if-let [[_ v] (re-matches version-word-re w)] (str v "\u0000") w))))
 
 (defn line-pair-ok?
-  "True when added differs from removed only in x.y.z tokens, at least one
-  token changed, and every changed token became target."
+  "True when added differs from removed only in x.y.z version words, at least
+  one changed, and every changed one became target."
   [target removed added]
-  (let [pairs (map vector (re-seq version-re removed) (re-seq version-re added))]
+  (let [pairs (map vector (versions removed) (versions added))]
     (boolean
      (and (= (skeleton removed) (skeleton added))
           (some (fn [[a b]] (not= a b)) pairs)
           (every? (fn [[a b]] (or (= a b) (= b target))) pairs)))))
 
-(defn- patch-lines [patch]
-  (let [ls (str/split-lines patch)]
-    {:removed (vec (keep #(when (str/starts-with? % "-") (subs % 1)) ls))
-     :added   (vec (keep #(when (str/starts-with? % "+") (subs % 1)) ls))
-     :eof?    (boolean (some #(str/starts-with? % "\\") ls))}))
+(defn change-blocks
+  "The patch's change blocks as [{:removed [..] :added [..]}], plus :eof? when
+  a line is a backslash No-newline marker. A block is a run of - lines followed by a
+  run of + lines; a context line, a hunk header or a - line after a + line
+  ends it. Lines split on newlines only, so a carriage return stays part of its
+  line."
+  [patch]
+  (let [lines (str/split (str patch) #"\n")
+        close (fn [acc cur] (if (or (seq (:removed cur)) (seq (:added cur))) (conj acc cur) acc))
+        empty-block {:removed [] :added []}]
+    (loop [[l & more :as ls] lines acc [] cur empty-block eof? false]
+      (if (empty? ls)
+        {:blocks (close acc cur) :eof? eof?}
+        (cond
+          (str/starts-with? l "-")
+          (if (seq (:added cur))
+            (recur more (close acc cur) {:removed [(subs l 1)] :added []} eof?)
+            (recur more acc (update cur :removed conj (subs l 1)) eof?))
+
+          (str/starts-with? l "+")
+          (recur more acc (update cur :added conj (subs l 1)) eof?)
+
+          (str/starts-with? l "\\")
+          (recur more acc cur true)
+
+          :else
+          (recur more (close acc cur) empty-block eof?))))))
 
 (defn- file-problem [target {:keys [filename status patch]}]
   (cond
@@ -64,22 +100,23 @@
     (str filename " has no patch to check")
 
     :else
-    (let [{:keys [removed added eof?]} (patch-lines patch)]
+    (let [{:keys [blocks eof?]} (change-blocks patch)]
       (cond
         eof?
         (str filename " touches a line without a final newline")
 
-        (empty? removed)
+        (empty? blocks)
         (str filename " changes no lines")
 
-        (not= (count removed) (count added))
-        (str filename ": " (count removed) " lines removed but " (count added) " added")
-
         :else
-        (when-let [[a] (first (remove (fn [[a b]] (line-pair-ok? target a b))
-                                      (map vector removed added)))]
-          (str filename ": a changed line differs in more than the Jolt version: "
-               (str/trim a)))))))
+        (some (fn [{:keys [removed added]}]
+                (if (not= (count removed) (count added))
+                  (str filename ": a change removes " (count removed) " lines and adds " (count added))
+                  (when-let [[a] (first (remove (fn [[a b]] (line-pair-ok? target a b))
+                                                (map vector removed added)))]
+                    (str filename ": a changed line differs in more than the Jolt version: "
+                         (str/trim a)))))
+              blocks)))))
 
 (defn diff-problem
   "Nil when files (the body of GET pulls/{n}/files) change nothing but the
@@ -97,31 +134,47 @@
 (defn- iso->ms [iso]
   (try (.toEpochMilli (java.time.Instant/parse (str iso))) (catch Exception _ nil)))
 
+(def give-up-ms
+  "How long to wait for a changed workflow to run before leaving the PR to a
+  person."
+  (* 2 60 60 1000))
+
 (defn checks-problem
-  "Nil when the head commit (committed at head-date, ISO) is at least min-age-ms
-  old at now-ms and runs (workflow runs for the head sha) are non-empty and all
-  completed as success, skipped or neutral. Else :waiting or :refused with a
-  reason, as {:outcome :reason}."
-  [runs head-date now-ms]
-  (let [t (iso->ms head-date)]
-    (cond
-      (nil? t)
-      {:outcome :refused :reason (str "can't read the head commit's date: " head-date)}
+  "Nil when the PR is settled and green, else {:outcome :waiting|:refused
+  :reason}. dates are ISO times (the head commit's and the PR's updated_at),
+  the newest of which must be at least min-age-ms before now-ms. runs are
+  every workflow run on the head sha: all must be completed as success,
+  skipped or neutral, and at least one whose :path is in changed (the PR's
+  workflow files) must have succeeded, so a run of some unrelated workflow
+  can't stand in for CI. Without such a run it waits, and after give-up-ms
+  refuses."
+  [runs changed dates now-ms]
+  (let [ts (map iso->ms dates)]
+    (if (some nil? ts)
+      {:outcome :refused :reason (str "can't read a date: " (str/join ", " dates))}
+      (let [age (- now-ms (apply max ts))
+            ran (filter #(and (contains? (set changed) (:path %)) (= "success" (:conclusion %))) runs)]
+        (cond
+          (< age min-age-ms)
+          {:outcome :waiting :reason "the PR changed less than 10 minutes ago"}
 
-      (< (- now-ms t) min-age-ms)
-      {:outcome :waiting :reason "head commit is less than 10 minutes old"}
+          (some #(not= "completed" (:status %)) runs)
+          {:outcome :waiting :reason "workflow runs still in progress"}
 
-      (empty? runs)
-      {:outcome :waiting :reason "no workflow runs for the head commit yet"}
+          (seq (remove #(ok-conclusions (:conclusion %)) runs))
+          {:outcome :refused
+           :reason (str "workflow runs did not pass: "
+                        (str/join ", " (map #(str (:name %) " " (:conclusion %))
+                                            (remove #(ok-conclusions (:conclusion %)) runs))))}
 
-      (some #(not= "completed" (:status %)) runs)
-      {:outcome :waiting :reason "workflow runs still in progress"}
+          (and (empty? ran) (>= age give-up-ms))
+          {:outcome :refused
+           :reason (str "no successful run of a changed workflow ("
+                        (str/join ", " changed) ") after 2 hours")}
 
-      :else
-      (when-let [bad (seq (remove #(ok-conclusions (:conclusion %)) runs))]
-        {:outcome :refused
-         :reason (str "workflow runs did not pass: "
-                      (str/join ", " (map #(str (:name %) " " (:conclusion %)) bad)))}))))
+          (empty? ran)
+          {:outcome :waiting
+           :reason (str "no successful run yet of a changed workflow (" (str/join ", " changed) ")")})))))
 
 ;;; --------------------------------------------------------------- PR
 
@@ -132,17 +185,20 @@
 
 (defn pr-problem
   "Nil when pr (a pulls list entry) and commits (GET pulls/{n}/commits) are
-  the bot's own clean jolt-lane PR, else the reason."
-  [pr commits {:keys [owner repo bot-login]}]
+  the bot's own clean jolt-lane PR against default, else the reason."
+  [pr commits {:keys [owner repo bot-login default]}]
   (cond
     (true? (:draft pr)) "the PR is a draft"
+    (not= default (get-in pr [:base :ref])) (str "the PR is not against " default)
     (not= bot-login (get-in pr [:user :login])) "the PR was not opened by the bot"
     (not= branch (get-in pr [:head :ref])) (str "the PR is not from " branch)
     (not= (str owner "/" repo) (get-in pr [:head :repo :full_name])) "the PR comes from another repository"
     (not (str/includes? (str (:body pr)) bump/automerge-marker))
     "the PR body has no automerge marker (the sweep found something to check by hand)"
     (empty? commits) "the PR has no commits"
-    (some #(not= bot-login (get-in % [:author :login])) commits)
+    (some #(or (not= bot-login (get-in % [:author :login]))
+               (not= bot-login (get-in % [:committer :login])))
+          commits)
     "the PR has commits from someone other than the bot"))
 
 ;;; ------------------------------------------------------- merge-repo!
@@ -163,6 +219,7 @@
         _    (when-not (:automerge conf)
                (done! {:outcome :skipped :reason "automerge is off in fleet.json"}))
         base (str "repos/" owner "/" repo)
+        default (:default_branch (step "reading the repository" #((:get-json gh) base)))
         pr   (step "listing PRs"
                    #(first ((:get-json gh) (str base "/pulls?head=" owner ":" branch "&state=open"))))
         _    (when-not pr (done! {:outcome :none :reason nil}))
@@ -170,7 +227,8 @@
         url  (:html_url pr)
         refuse! (fn [reason] (done! {:outcome :refused :reason reason :pr-url url}))
         commits (step "listing commits" #((:get-paginated gh) (str base "/pulls/" n "/commits")))
-        _    (some-> (pr-problem pr commits {:owner owner :repo repo :bot-login (:login bot)}) refuse!)
+        _    (some-> (pr-problem pr commits {:owner owner :repo repo :bot-login (:login bot)
+                                       :default default}) refuse!)
         target (target-of (:title pr))
         _    (when-not target (refuse! (str "can't read a Jolt version from the title: " (:title pr))))
         pin  (bump/pin-decision status repo target)
@@ -182,8 +240,11 @@
         _    (when (not= sha (:sha head))
                (done! {:outcome :waiting :reason "the PR moved while it was being checked" :pr-url url}))
         runs (step "listing workflow runs"
-                   #(:workflow_runs ((:get-json gh) (str base "/actions/runs?head_sha=" sha))))
-        _    (some-> (checks-problem runs (get-in head [:commit :committer :date]) now-ms)
+                   #(vec (mapcat :workflow_runs
+                                 ((:get-paginated gh) (str base "/actions/runs?head_sha=" sha)))))
+        _    (some-> (checks-problem runs (map :filename files)
+                                     [(get-in head [:commit :committer :date]) (:updated_at pr)]
+                                     now-ms)
                      (assoc :pr-url url)
                      done!)]
     (when dry-run?
