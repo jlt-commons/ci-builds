@@ -216,12 +216,12 @@
       "dep" : "io.github.jlt-commons/jolt-metrics",
       "path" : [ "aliases", "metrics", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.8.2",
-      "sha" : "8333fa0faac6776276a043791ea13a64d9c35757",
-      "state" : "behind",
-      "tag" : "v0.8.2"
+      "resolved" : "v0.8.4",
+      "sha" : "a0987c7ffaed0058a606ee71981aa489705010fb",
+      "state" : "current",
+      "tag" : "v0.8.4"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jolt-lang/crypto"
   }, {
     "dep" : "io.github.jlt-commons/lev",
@@ -1350,7 +1350,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-09T06:05:21Z",
+  "generated_at" : "2026-12-09T21:38:42Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1966,7 +1966,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/plumeria",
     "latest" : {
-      "sha" : "9a0efb36b209a14e08d8b2cb8f669fe328108116",
+      "sha" : "f8732882a32e1b921c3699a90502ee4d9979c9e9",
       "tag" : null
     },
     "name" : "plumeria",
@@ -2270,8 +2270,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/db",
     "latest" : {
-      "sha" : "8fe8b15ae8f58af967671b20ce6b1a3444d4d4b4",
-      "tag" : "v0.5.2"
+      "sha" : "f40d41d99bbd26c91fe1b1cb19d0408ff9f0f8b1",
+      "tag" : "v0.6.0"
     },
     "name" : "db",
     "org" : "jolt-lang",
