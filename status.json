@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/48159561612",
-  "generated_at" : "2026-12-08T20:57:26Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/48237346011",
+  "generated_at" : "2026-12-09T05:37:30Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.34"
@@ -31,15 +31,15 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-06T10:48:03Z",
+        "finished_at" : "2026-12-08T23:47:41Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/47640331735",
-        "version" : "0.8.33"
+        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/48189997772",
+        "version" : "0.8.34"
       }
     },
     "name" : "docs-engine",
-    "pin" : "0.8.33"
+    "pin" : "0.8.34"
   }, {
     "cells" : {
       "latest" : {
@@ -147,15 +147,15 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-06T10:49:12Z",
+        "finished_at" : "2026-12-08T23:48:23Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/47640342124",
-        "version" : "0.8.33"
+        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/48190036752",
+        "version" : "0.8.34"
       }
     },
     "name" : "glitter-gl",
-    "pin" : "0.8.33"
+    "pin" : "0.8.34"
   }, {
     "cells" : {
       "latest" : {
@@ -176,15 +176,15 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-06T02:56:29Z",
+        "finished_at" : "2026-12-09T04:38:28Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/47600674783",
-        "version" : "0.8.33"
+        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/48229909208",
+        "version" : "0.8.34"
       }
     },
     "name" : "glitter-uikit",
-    "pin" : "0.8.33"
+    "pin" : "0.8.34"
   }, {
     "cells" : {
       "latest" : {
