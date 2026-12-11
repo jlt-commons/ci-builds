@@ -391,6 +391,13 @@
       } ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-11T09:57:40Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/48758971181",
+        "version" : "0.8.34"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-12-08T23:47:41Z",
         "installed" : null,
         "result" : "pass",

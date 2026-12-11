@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/48694474609",
-  "generated_at" : "2026-12-11T01:59:19Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/48842495226",
+  "generated_at" : "2026-12-11T18:00:56Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.34"
@@ -31,10 +31,10 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-08T23:47:41Z",
+        "finished_at" : "2026-12-11T09:57:40Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/48189997772",
+        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/48758971181",
         "version" : "0.8.34"
       }
     },
