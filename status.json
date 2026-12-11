@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/48505792898",
-  "generated_at" : "2026-12-10T08:34:28Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/48694474609",
+  "generated_at" : "2026-12-11T01:59:19Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.34"
