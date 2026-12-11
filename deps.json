@@ -526,10 +526,10 @@
       "dep" : "jolt-lang/glimmer",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.1",
-      "sha" : "a61f5ef71f56033c7a6765f400a5978ee76b7b6b",
+      "resolved" : "v0.2.2",
+      "sha" : "3fd4035693da0547d44780f719c998671e44a7bf",
       "state" : "current",
-      "tag" : "v0.2.1"
+      "tag" : "v0.2.2"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-android"
@@ -540,10 +540,10 @@
       "dep" : "jolt-lang/glimmer",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.1",
-      "sha" : "a61f5ef71f56033c7a6765f400a5978ee76b7b6b",
+      "resolved" : "v0.2.2",
+      "sha" : "3fd4035693da0547d44780f719c998671e44a7bf",
       "state" : "current",
-      "tag" : "v0.2.1"
+      "tag" : "v0.2.2"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-appkit"
@@ -554,10 +554,10 @@
       "dep" : "jolt-lang/glimmer",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.1",
-      "sha" : "a61f5ef71f56033c7a6765f400a5978ee76b7b6b",
+      "resolved" : "v0.2.2",
+      "sha" : "3fd4035693da0547d44780f719c998671e44a7bf",
       "state" : "current",
-      "tag" : "v0.2.1"
+      "tag" : "v0.2.2"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-cui"
@@ -568,10 +568,10 @@
       "dep" : "jolt-lang/glimmer",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.1",
-      "sha" : "a61f5ef71f56033c7a6765f400a5978ee76b7b6b",
+      "resolved" : "v0.2.2",
+      "sha" : "3fd4035693da0547d44780f719c998671e44a7bf",
       "state" : "current",
-      "tag" : "v0.2.1"
+      "tag" : "v0.2.2"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-datastar"
@@ -582,10 +582,10 @@
       "dep" : "jolt-lang/glimmer",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.1",
-      "sha" : "a61f5ef71f56033c7a6765f400a5978ee76b7b6b",
+      "resolved" : "v0.2.2",
+      "sha" : "3fd4035693da0547d44780f719c998671e44a7bf",
       "state" : "current",
-      "tag" : "v0.2.1"
+      "tag" : "v0.2.2"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-datastar-client"
@@ -596,10 +596,10 @@
       "dep" : "jolt-lang/glimmer",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.1",
-      "sha" : "a61f5ef71f56033c7a6765f400a5978ee76b7b6b",
+      "resolved" : "v0.2.2",
+      "sha" : "3fd4035693da0547d44780f719c998671e44a7bf",
       "state" : "current",
-      "tag" : "v0.2.1"
+      "tag" : "v0.2.2"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-gtk"
@@ -624,10 +624,10 @@
       "dep" : "jolt-lang/glimmer",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.1",
-      "sha" : "a61f5ef71f56033c7a6765f400a5978ee76b7b6b",
+      "resolved" : "v0.2.2",
+      "sha" : "3fd4035693da0547d44780f719c998671e44a7bf",
       "state" : "current",
-      "tag" : "v0.2.1"
+      "tag" : "v0.2.2"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-tui"
@@ -638,10 +638,10 @@
       "dep" : "jolt-lang/glimmer",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.1",
-      "sha" : "a61f5ef71f56033c7a6765f400a5978ee76b7b6b",
+      "resolved" : "v0.2.2",
+      "sha" : "3fd4035693da0547d44780f719c998671e44a7bf",
       "state" : "current",
-      "tag" : "v0.2.1"
+      "tag" : "v0.2.2"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-uikit"
@@ -652,18 +652,18 @@
       "dep" : "jolt-lang/glimmer-datastar",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.16",
-      "sha" : "18379408c5d3b255ea73ae6d9eaab8f370937de3",
+      "resolved" : "v0.1.17",
+      "sha" : "184cc0950e8f144d96a60007021aea155d2c1cf3",
       "state" : "current",
-      "tag" : "v0.1.16"
+      "tag" : "v0.1.17"
     }, {
       "dep" : "jolt-lang/glimmer-datastar",
       "path" : [ "aliases", "examples", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.16",
-      "sha" : "18379408c5d3b255ea73ae6d9eaab8f370937de3",
+      "resolved" : "v0.1.17",
+      "sha" : "184cc0950e8f144d96a60007021aea155d2c1cf3",
       "state" : "current",
-      "tag" : "v0.1.16"
+      "tag" : "v0.1.17"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-datastar-client"
@@ -674,10 +674,10 @@
       "dep" : "jolt-lang/glimmer-gtk",
       "path" : [ "aliases", "examples", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.2.2",
-      "sha" : "3d46afcd1f0c50d26483dd8e20f76cb3433602a6",
+      "resolved" : "v0.2.3",
+      "sha" : "b8fe1f4f68f855e5c811cd883582fbce62e30fd4",
       "state" : "current",
-      "tag" : "v0.2.2"
+      "tag" : "v0.2.3"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-datastar-client"
@@ -688,10 +688,10 @@
       "dep" : "jolt-lang/glimmer-gtk",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.2",
-      "sha" : "3d46afcd1f0c50d26483dd8e20f76cb3433602a6",
+      "resolved" : "v0.2.3",
+      "sha" : "b8fe1f4f68f855e5c811cd883582fbce62e30fd4",
       "state" : "current",
-      "tag" : "v0.2.2"
+      "tag" : "v0.2.3"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-gl"
@@ -702,10 +702,10 @@
       "dep" : "jolt-lang/glimmer-tui",
       "path" : [ "aliases", "examples", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.3.3",
-      "sha" : "d47b6acd884c9b407df5c4bda66db3b0e62d9db0",
+      "resolved" : "v0.3.4",
+      "sha" : "31376513cfb740d8bae0b80512fd869103c6aa0f",
       "state" : "current",
-      "tag" : "v0.3.3"
+      "tag" : "v0.3.4"
     } ],
     "state" : "current",
     "to" : "jolt-lang/glimmer-datastar-client"
@@ -1004,12 +1004,12 @@
       "dep" : "io.github.jolt-lang/ring-chez-adapter",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.10.1",
-      "sha" : "387cf67ea7b6a8573c6ee6abca6026a45bc3b6bf",
-      "state" : "behind",
+      "resolved" : "v0.13.1",
+      "sha" : "6e9f97ff1ba77bf0414fb7025c848523349ca03e",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/docs-engine"
   }, {
     "dep" : "jolt-lang/ring-chez-adapter",
@@ -1146,8 +1146,8 @@
       "dep" : "io.github.jolt-lang/time",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.19",
-      "sha" : "5104b050e331ff4fadd7488c958bf121ca5c91d9",
+      "resolved" : "v0.0.20",
+      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
       "state" : "behind",
       "tag" : null
     } ],
@@ -1216,8 +1216,8 @@
       "dep" : "io.github.jolt-lang/time",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.0.19",
-      "sha" : "5104b050e331ff4fadd7488c958bf121ca5c91d9",
+      "resolved" : "v0.0.20",
+      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
       "state" : "behind",
       "tag" : null
     } ],
@@ -1350,7 +1350,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-11T03:48:33Z",
+  "generated_at" : "2026-12-11T21:21:22Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1630,7 +1630,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/glitter-core",
     "latest" : {
-      "sha" : "a99d8b728bf12c1bebaa6eb7840e7ec288909001",
+      "sha" : "d8bef43f44b060c964b778f94ac025cd198399b4",
       "tag" : null
     },
     "name" : "glitter-core",
@@ -2190,7 +2190,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/yyjson-jolt",
     "latest" : {
-      "sha" : "04e228300d7dacffdd10fd6fac8d7d7dead380f0",
+      "sha" : "3af95216260c21827144e9494327e1f35cc47c55",
       "tag" : null
     },
     "name" : "yyjson-jolt",
@@ -2318,8 +2318,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer",
     "latest" : {
-      "sha" : "a61f5ef71f56033c7a6765f400a5978ee76b7b6b",
-      "tag" : "v0.2.1"
+      "sha" : "3fd4035693da0547d44780f719c998671e44a7bf",
+      "tag" : "v0.2.2"
     },
     "name" : "glimmer",
     "org" : "jolt-lang",
@@ -2334,8 +2334,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-android",
     "latest" : {
-      "sha" : "f63409f9ad94de55c8435d71ffc8f3276a7cd2e7",
-      "tag" : "v0.3.2"
+      "sha" : "2e0d249fe9d52f2e3042a8616596e12acc713d8f",
+      "tag" : "v0.3.3"
     },
     "name" : "glimmer-android",
     "org" : "jolt-lang",
@@ -2350,8 +2350,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-appkit",
     "latest" : {
-      "sha" : "2dfc4a05d68da08223a077af6f2a95410d2cfe58",
-      "tag" : "v0.1.5"
+      "sha" : "6c94a321e1a8136d2650242fe337e4092d466d9b",
+      "tag" : "v0.1.6"
     },
     "name" : "glimmer-appkit",
     "org" : "jolt-lang",
@@ -2366,7 +2366,7 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-cui",
     "latest" : {
-      "sha" : "e5e5ddd386ad5fe21ccb5689afceac5f167945f7",
+      "sha" : "927aca8ce7aa0a9e635fa9a60b0b0091a4e4a0ed",
       "tag" : null
     },
     "name" : "glimmer-cui",
@@ -2382,8 +2382,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-datastar",
     "latest" : {
-      "sha" : "18379408c5d3b255ea73ae6d9eaab8f370937de3",
-      "tag" : "v0.1.16"
+      "sha" : "184cc0950e8f144d96a60007021aea155d2c1cf3",
+      "tag" : "v0.1.17"
     },
     "name" : "glimmer-datastar",
     "org" : "jolt-lang",
@@ -2398,8 +2398,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-datastar-client",
     "latest" : {
-      "sha" : "7b211c6e19fd3d64cca4059d88ea2cfbbca0c728",
-      "tag" : "v0.1.0"
+      "sha" : "68f33c7725d3e0e1af3d4cb524543d85ac9d8029",
+      "tag" : "v0.1.1"
     },
     "name" : "glimmer-datastar-client",
     "org" : "jolt-lang",
@@ -2414,8 +2414,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-gl",
     "latest" : {
-      "sha" : "8e74cdf6da29e9f2a9f093c07cbd45a307b5101c",
-      "tag" : "v0.1.7"
+      "sha" : "635faec92a35c4ff8f86bd1065d5f5af1e55b7c5",
+      "tag" : "v0.1.8"
     },
     "name" : "glimmer-gl",
     "org" : "jolt-lang",
@@ -2430,8 +2430,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-gtk",
     "latest" : {
-      "sha" : "3d46afcd1f0c50d26483dd8e20f76cb3433602a6",
-      "tag" : "v0.2.2"
+      "sha" : "b8fe1f4f68f855e5c811cd883582fbce62e30fd4",
+      "tag" : "v0.2.3"
     },
     "name" : "glimmer-gtk",
     "org" : "jolt-lang",
@@ -2462,8 +2462,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-tui",
     "latest" : {
-      "sha" : "d47b6acd884c9b407df5c4bda66db3b0e62d9db0",
-      "tag" : "v0.3.3"
+      "sha" : "31376513cfb740d8bae0b80512fd869103c6aa0f",
+      "tag" : "v0.3.4"
     },
     "name" : "glimmer-tui",
     "org" : "jolt-lang",
@@ -2478,8 +2478,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-uikit",
     "latest" : {
-      "sha" : "d52ac82b442b472138f7711f7635ac914e763cbc",
-      "tag" : "v0.4.1"
+      "sha" : "208b416c659a975af7e7c2c581524b2d0501c6c3",
+      "tag" : "v0.4.2"
     },
     "name" : "glimmer-uikit",
     "org" : "jolt-lang",
@@ -2654,7 +2654,7 @@
     "has_deps" : true,
     "id" : "jolt-lang/primitive-math",
     "latest" : {
-      "sha" : "aec7c147d6b88bd7bf5d1000ac46c47eeab8a9ee",
+      "sha" : "8a971193bc13cecb389ae35d64fdf5d6157ecf84",
       "tag" : null
     },
     "name" : "primitive-math",
