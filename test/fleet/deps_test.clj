@@ -138,6 +138,12 @@
     (is (false? (:unreadable (lib g "jlt-commons/e"))))
     (is (str/includes? out "bb.edn does not parse"))))
 
+(deftest an-unparseable-deps-edn-leaves-bb-edn-edges-and-flags-unreadable
+  (let [g (graph-of (repo "jlt-commons" "a" :deps "{}" :tags [["v0.1.0" (sha "1")]])
+                    (repo "jlt-commons" "e" :deps "{:deps" :bb pin-a))]
+    (is (= ["bb.edn"] (map :file (:pins (edge g "jlt-commons/a" "jlt-commons/e")))))
+    (is (true? (:unreadable (lib g "jlt-commons/e"))))))
+
 (deftest a-sha-between-tags-is-judged-by-comparing-with-the-latest-tag
   (let [pin  (fn [s] (str "{:deps {io.github.o/a {:git/sha \"" s "\"}}}"))
         rows [(deps/repo-row "o" (repo "o" "a" :deps "{}" :tags [["v1.0.0" (sha "1")]]))

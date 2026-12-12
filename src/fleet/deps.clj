@@ -1,9 +1,10 @@
 (ns fleet.deps
   "The library dependency graph across the jlt-commons and jolt-lang
   organizations. One GraphQL query per page of an organization's repositories
-  returns each repository's root deps.edn and bb.edn, its tags and its default branch
-  head. Every git coordinate in a deps.edn that names a repository in one of
-  the organizations becomes an edge from the dependency to the dependent.
+  returns each repository's root deps.edn and bb.edn, its tags and its
+  default branch head. Every git coordinate in a deps.edn or bb.edn that names
+  a repository in one of the organizations becomes an edge from the dependency
+  to the dependent.
 
   The point is the release order. When a library gets a new tag, everything
   downstream of it has to move its pin and retag, and a library that pins two
@@ -251,9 +252,9 @@
 ;;; ---------------------------------------------------------------- fetch
 
 (def query
-  "One page of an organization's repositories with their root deps.edn and bb.edn, up to
-  100 tags newest first, and the default branch head. Pages of 25: at 50,
-  GitHub answered 502 for jlt-commons."
+  "One page of an organization's repositories with their root deps.edn and bb.edn,
+  up to 100 tags newest first, and the default branch head. Pages of 25: at
+  50, GitHub answered 502 for jlt-commons."
   "query($org: String!, $after: String) {
   organization(login: $org) {
     repositories(first: 25, after: $after, orderBy: {field: NAME, direction: ASC}) {

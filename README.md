@@ -344,12 +344,12 @@ commits `deps.json` to the `status` branch, beside `status.json`. The page at
 
 It reads each repository's root `deps.edn` and `bb.edn`, its tags and its
 default branch head through GraphQL, one query per 25 repositories. Each pin
-names the `file` it came from. Every git coordinate that
-names a repository in either organization becomes an edge from the dependency
-to the dependent. It resolves by `:git/url` first, then by an
-`io.github.OWNER/NAME` or `com.github.OWNER/NAME` symbol. `:local/root` (dev
-overrides, subprojects) and `:mvn/version` coordinates are not edges, and
-neither is anything in a private or archived repository.
+names the `file` it came from. Every git coordinate that names a repository
+in either organization becomes an edge from the dependency to the dependent.
+It resolves by `:git/url` first, then by an `io.github.OWNER/NAME` or
+`com.github.OWNER/NAME` symbol. `:local/root` (dev overrides, subprojects) and
+`:mvn/version` coordinates are not edges, and neither is anything in a private
+or archived repository.
 
 Each pin is one of:
 
