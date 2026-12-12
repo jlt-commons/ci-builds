@@ -48,11 +48,11 @@
                        :requires ([fleet.cli :as cli])
                        :task (System/exit (cli/report-main *command-line-args*))}
 
-         fleet:deps {:doc "Collect the jlt-commons and jolt-lang dependency graph as deps.json: [--out FILE] (env: GH_TOKEN)"
+         fleet:deps {:doc "Collect the jlt-commons and jolt-lang dependency graph as deps.json: [--out FILE] (env: GH_TOKEN, FLEET_JSON)"
                      :requires ([fleet.cli :as cli])
                      :task (System/exit (cli/deps-main *command-line-args*))}
 
-         fleet:deps-publish {:doc "Collect the dependency graph and commit deps.json to origin's status branch: <out-dir> (env: GH_TOKEN)"
+         fleet:deps-publish {:doc "Collect the dependency graph and commit deps.json to origin's status branch: <out-dir> (env: GH_TOKEN, FLEET_JSON)"
                              :requires ([fleet.cli :as cli])
                              :task (System/exit (cli/deps-publish-main *command-line-args*))}
 

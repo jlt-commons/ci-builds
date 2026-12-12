@@ -342,20 +342,22 @@ everything that has to follow it. The `deps` workflow runs it hourly and
 commits `deps.json` to the `status` branch, beside `status.json`. The page at
 <https://jlt-commons.github.io/fleet/deps.html> reads it.
 
-It reads each repository's root `deps.edn`, tags and default branch head
-through GraphQL, one query per 25 repositories. Every git coordinate that
-names a repository in either organization becomes an edge from the dependency
-to the dependent. It resolves by `:git/url` first, then by an
-`io.github.OWNER/NAME` or `com.github.OWNER/NAME` symbol. `:local/root` (dev
-overrides, subprojects) and `:mvn/version` coordinates are not edges, and
-neither is anything in a private or archived repository.
+It reads each repository's root `deps.edn` and `bb.edn`, its tags and its
+default branch head through GraphQL, one query per 25 repositories. Each pin
+names the `file` it came from. Every git coordinate that names a repository
+in either organization becomes an edge from the dependency to the dependent.
+It resolves by `:git/url` first, then by an `io.github.OWNER/NAME` or
+`com.github.OWNER/NAME` symbol. `:local/root` (dev overrides, subprojects) and
+`:mvn/version` coordinates are not edges, and neither is anything in a private
+or archived repository.
 
 Each pin is one of:
 
 | state | meaning |
 |---|---|
 | current | the latest semver tag, its commit, the default branch head, or a commit that contains the latest tag |
-| behind | an older tag, or a commit the latest tag is not in; for an untagged library, anything but the head |
+| behind | an older tag, or a commit the latest tag is not in; for an untagged library not listed under `untagged`, anything but the head |
+| untagged | a commit other than the head of a library that has no tags and is listed under `untagged` in `fleet.json` |
 | unknown | a `:git/ref`, a tag the library does not have, or a commit that could not be compared |
 
 A bare sha on a tagged library that matches no tag and is not the head is
@@ -368,6 +370,19 @@ library in a wave pins only the changed library or libraries from earlier
 waves, so a wave can be released together. A library that pins two libraries
 from the graph waits for the later one. Libraries caught in a dependency cycle
 cannot be ordered and are listed separately.
+
+`deps.json` also says which behind pins can be bumped now. The rule: a behind
+pin from library L into dependent D is ready when L itself has no behind or
+unknown pins. The top-level `ready` array holds one entry per such edge,
+`{from, to, latest: {tag, sha}, pins}`, sorted by `from` and `to`. `latest` is
+the tag to move to, and `pins` holds only the behind pins on that edge. A
+library with no tag, or whose `deps.edn` doesn't parse, is never the `from` of
+a ready edge. Libraries in a dependency cycle with the dependent, and
+libraries whose `deps.edn` or `bb.edn` does not parse, are never the `from` of
+a ready edge. Nothing about waves is stored, so the list is worked out fresh on
+each run. Each library's `blocked_by` is the sorted list of ids it pins with at
+least one behind or unknown pin, which is what it waits on before its own
+dependents can move.
 
 ```
 GH_TOKEN=$(gh auth token) jolt fleet:deps --out deps.json
@@ -424,9 +439,12 @@ Schema 1:
 | `libraries[].upstream` | every library it depends on, transitively |
 | `libraries[].waves` | the retag order after it gets a new tag: a list of waves, each a list of ids |
 | `libraries[].cycle` | libraries in a dependency cycle with it, left out of `waves` |
-| `edges[].from`, `to` | `from` is the dependency, `to` the library whose deps.edn pins it |
+| `libraries[].bb_unreadable` | true when its `bb.edn` exists and does not parse, so its bb.edn pins were not read |
+| `libraries[].blocked_by` | the ids it pins with at least one behind or unknown pin, sorted |
+| `edges[].from`, `to` | `from` is the dependency, `to` the library whose deps.edn or bb.edn pins it |
 | `edges[].state` | the worst state among its pins |
-| `edges[].pins[]` | one per coordinate: `dep` (the symbol), `path` (the keys to the map holding it, e.g. `["aliases","test","extra-deps"]`), `tag`, `sha`, `ref`, `resolved` (the tag a bare sha matches) and `state` |
+| `edges[].pins[]` | one per coordinate: `dep` (the symbol), `path` (the keys to the map holding it, e.g. `["aliases","test","extra-deps"]`), `tag`, `sha`, `ref`, `resolved` (the tag a bare sha matches), `state` and `file` (`deps.edn` or `bb.edn`) |
+| `ready[]` | `{from, to, latest, pins}`: a behind edge whose `from` library has nothing behind or unknown itself |
 
 To roll a release of A through the graph: for each wave in A's `waves`, and
 each library L in it, take the edges with `to` = L whose `from` is A or a

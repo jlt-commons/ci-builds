@@ -6,7 +6,8 @@
     a           the sha is a tag's commit, so the tag can be added
     b           the library has tags, but the sha sits between releases
     c           the library has no tags
-    c-accepted  like c, and fleet.json lists the library under :untagged")
+    c-accepted  like c, and fleet.json lists the library under :untagged"
+  (:require [clojure.string :as str]))
 
 (defn untagged-ids
   "The library ids listed under :untagged in fleet.json (a map of id to the
@@ -25,13 +26,13 @@
   (cond
     resolved                                   "a"
     (and (nil? (get-in lib [:latest :tag]))
-         (contains? untagged (:id lib)))       "c-accepted"
+         (contains? (into #{} (map str/lower-case) untagged) (str/lower-case (:id lib))))       "c-accepted"
     (nil? (get-in lib [:latest :tag]))         "c"
     :else                                      "b"))
 
 (defn classify
   "One row per bare-sha pin in graph (deps.json with keyword keys):
-  {:dependent :library :dep :path :sha :class :tag}, sorted by dependent,
+  {:dependent :library :dep :path :file :sha :class :tag}, sorted by dependent,
   library and path. :tag is the resolved tag for class a, else nil. org keeps
   only dependents under that organization, nil keeps all. untagged is a set of
   library ids."
@@ -46,6 +47,7 @@
                       :library   from
                       :dep       (:dep pin)
                       :path      (:path pin)
+                      :file      (:file pin)
                       :sha       (:sha pin)
                       :class     (pin-class (get libs from) (or untagged #{}) (:resolved pin))
                       :tag       (:resolved pin)})))

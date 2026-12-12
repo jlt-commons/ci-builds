@@ -9,11 +9,12 @@
 
 (defn- repo
   "A repository node as the GraphQL query returns it."
-  [org name & {:keys [deps tags head private archived fork]}]
+  [org name & {:keys [deps bb tags head private archived fork]}]
   {:name name :url (str "https://github.com/" org "/" name)
    :isPrivate (boolean private) :isArchived (boolean archived) :isFork (boolean fork)
    :defaultBranchRef {:name "main" :target {:oid (or head (sha "f"))}}
    :deps (when deps {:text deps})
+   :bb (when bb {:text bb})
    :refs {:nodes (mapv (fn [[t s annotated?]]
                          {:name t :target (if annotated?
                                             {:oid (sha "9") :target {:oid s}}
@@ -90,7 +91,7 @@
       (let [e (edge g "jlt-commons/a" "jlt-commons/b")]
         (is (= "behind" (:state e)))
         (is (= [{:tag "v0.1.0" :sha "1111111" :ref nil :resolved "v0.1.0" :state "behind"
-                 :dep "io.github.jlt-commons/a" :path ["deps"]}]
+                 :dep "io.github.jlt-commons/a" :path ["deps"] :file "deps.edn"}]
                (:pins e)))))
     (testing "a sha matching the latest tag's commit is current"
       (is (= "current" (:state (edge g "jlt-commons/b" "jlt-commons/c"))))
@@ -102,6 +103,48 @@
       (is (= "behind" (:state (edge g "jolt-lang/time" "jolt-lang/d")))))
     (is (= 4 (count (:edges g))) "maven, local and out-of-org coordinates are not edges")
     (is (nil? (edge g "jlt-commons/b" "jlt-commons/secret")))))
+
+(def ^:private pin-a
+  "{:deps {io.github.jlt-commons/a {:git/tag \"v0.1.0\" :git/sha \"1111111\"}}}")
+
+(defn- graph-of [& nodes]
+  (deps/build-graph (map #(deps/repo-row "jlt-commons" %) nodes) "2026-11-20T00:00:00Z"))
+
+(deftest bb-edn-pins-are-edges-and-say-their-file
+  (let [bb "{:deps {io.github.jlt-commons/a {:git/tag \"v0.2.0\" :git/sha \"3333333\"}} :tasks {t (shell \"x\")}}"
+        g  (graph-of (repo "jlt-commons" "a" :deps "{}" :tags [["v0.2.0" (sha "3")]])
+                     (repo "jlt-commons" "e" :deps "{:deps {}}" :bb bb))
+        p  (first (:pins (edge g "jlt-commons/a" "jlt-commons/e")))]
+    (is (some? p))
+    (is (= "bb.edn" (:file p)))
+    (is (= ["deps"] (:path p)))
+    (is (= "current" (:state p)))))
+
+(deftest the-same-pin-in-both-files-is-two-pins
+  (let [g (graph-of (repo "jlt-commons" "a" :deps "{}" :tags [["v0.1.0" (sha "1")]])
+                    (repo "jlt-commons" "e" :deps pin-a :bb pin-a))
+        e (edge g "jlt-commons/a" "jlt-commons/e")]
+    (is (= 1 (count (filter #(and (= "jlt-commons/a" (:from %)) (= "jlt-commons/e" (:to %))) (:edges g)))))
+    (is (= 2 (count (:pins e))))
+    (is (= #{"deps.edn" "bb.edn"} (set (map :file (:pins e)))))))
+
+(deftest an-unparseable-bb-edn-warns-and-keeps-deps-edn-edges
+  (let [err (java.io.StringWriter.)
+        g   (binding [*err* err]
+              (graph-of (repo "jlt-commons" "a" :deps "{}" :tags [["v0.1.0" (sha "1")]])
+                        (repo "jlt-commons" "e" :deps pin-a :bb "{:deps")))
+        out (str err)]
+    (is (some? (edge g "jlt-commons/a" "jlt-commons/e")))
+    (is (false? (:unreadable (lib g "jlt-commons/e"))))
+    (is (true? (:bb_unreadable (lib g "jlt-commons/e"))))
+    (is (false? (:bb_unreadable (lib g "jlt-commons/a"))))
+    (is (str/includes? out "bb.edn does not parse"))))
+
+(deftest an-unparseable-deps-edn-leaves-bb-edn-edges-and-flags-unreadable
+  (let [g (graph-of (repo "jlt-commons" "a" :deps "{}" :tags [["v0.1.0" (sha "1")]])
+                    (repo "jlt-commons" "e" :deps "{:deps" :bb pin-a))]
+    (is (= ["bb.edn"] (map :file (:pins (edge g "jlt-commons/a" "jlt-commons/e")))))
+    (is (true? (:unreadable (lib g "jlt-commons/e"))))))
 
 (deftest a-sha-between-tags-is-judged-by-comparing-with-the-latest-tag
   (let [pin  (fn [s] (str "{:deps {io.github.o/a {:git/sha \"" s "\"}}}"))
@@ -176,3 +219,165 @@
         e (try (deps/fetch-org {:post-json post} "nope" {:sleep (fn [_])}) nil
                (catch Exception e e))]
     (is (str/includes? (ex-message e) "Could not resolve"))))
+
+;;; ------------------------------------------------- untagged, blocked_by, ready
+
+(defn- rows [& nodes] (mapv #(deps/repo-row "o" %) nodes))
+
+(defn- pin-of [lib-name tag sha-str]
+  (str "{:deps {io.github.o/" lib-name " {:git/tag \"" tag "\" :git/sha \"" sha-str "\"}}}"))
+
+(deftest an-accepted-untagged-library-is-not-behind
+  (let [pinned (fn [s] (str "{:deps {io.github.o/u {:git/sha \"" s "\"}}}"))
+        rs     (fn [s] (rows (repo "o" "u" :deps "{}")
+                             (repo "o" "d" :deps (pinned s))))
+        state  (fn [g] [(:state (edge g "o/u" "o/d")) (:state (first (:pins (edge g "o/u" "o/d"))))])]
+    (is (= ["untagged" "untagged"] (state (deps/build-graph (rs (sha "6")) "t" {:untagged #{"o/u"}}))))
+    (is (= ["behind" "behind"] (state (deps/build-graph (rs (sha "6")) "t"))))
+    (is (= ["current" "current"] (state (deps/build-graph (rs (sha "f")) "t" {:untagged #{"o/u"}}))))
+    (is (= ["current" "current"] (state (deps/build-graph (rs (sha "f")) "t"))))))
+
+(deftest a-listed-library-that-has-a-tag-follows-the-normal-rules
+  (let [g (deps/build-graph
+           (rows (repo "o" "u" :deps "{}" :tags [["v1.0.0" (sha "1")]])
+                 (repo "o" "d" :deps (pin-of "u" "v0.9.0" "0000000")))
+           "t" {:untagged #{"o/u"}})]
+    (is (= "unknown" (:state (edge g "o/u" "o/d"))) "a tag the library lacks is unknown")
+    (let [g2 (deps/build-graph
+              (rows (repo "o" "u" :deps "{}" :tags [["v1.0.0" (sha "1")] ["v0.9.0" (sha "0")]])
+                    (repo "o" "d" :deps (pin-of "u" "v0.9.0" "0000000")))
+              "t" {:untagged #{"o/u"}})]
+      (is (= "behind" (:state (edge g2 "o/u" "o/d")))))))
+
+(deftest untagged-ids-match-case-insensitively
+  (let [g (deps/build-graph
+           (rows (repo "o" "U" :deps "{}")
+                 (repo "o" "d" :deps "{:deps {io.github.o/U {:git/sha \"6666666\"}}}"))
+           "t" {:untagged #{"o/u"}})]
+    (is (= "untagged" (:state (edge g "o/U" "o/d")))))
+  (testing "a mixed-case id in fleet.json matches a lower-case repository"
+    (let [g (deps/build-graph
+             (rows (repo "o" "u" :deps "{}")
+                   (repo "o" "d" :deps "{:deps {io.github.o/u {:git/sha \"6666666\"}}}"))
+             "t" {:untagged #{"O/U"}})]
+      (is (= "untagged" (:state (edge g "o/u" "o/d")))))))
+
+(deftest worst-ranks-behind-current-untagged-unknown
+  (let [pins   (fn [& dep-strs] (str "{:deps {" (str/join " " dep-strs) "}}"))
+        g      (deps/build-graph
+                (rows (repo "o" "u" :deps "{}")
+                      (repo "o" "v" :deps "{}" :tags [["v1.0.0" (sha "1")]])
+                      (repo "o" "d1" :deps (pins (str "io.github.o/u {:git/sha \"" (sha "6") "\"}")))
+                      (repo "o" "d2" :deps (pins (str "io.github.o/u {:git/sha \"" (sha "6") "\"}")
+                                                 (str "io.github.o/v {:git/ref \"main\"}"))))
+                "t" {:untagged #{"o/u"}})]
+    (is (= "untagged" (:state (edge g "o/u" "o/d1"))))
+    (is (= "untagged" (:state (edge g "o/u" "o/d2"))))
+    (is (= "unknown" (:state (edge g "o/v" "o/d2"))))
+    (let [g2 (deps/build-graph
+              (rows (repo "o" "u" :deps "{}")
+                    (repo "o" "d" :deps (str "{:deps {io.github.o/u {:git/sha \"" (sha "6") "\"}}
+                                               :aliases {:t {:extra-deps {io.github.o/u {:git/sha \"" (sha "f") "\"}}}}}")))
+              "t" {:untagged #{"o/u"}})]
+      (is (= "current" (:state (edge g2 "o/u" "o/d")))))
+    (let [g3 (deps/build-graph
+              (rows (repo "o" "u" :deps "{}")
+                    (repo "o" "d" :deps (str "{:deps {io.github.o/u {:git/sha \"" (sha "6") "\"}}
+                                               :aliases {:t {:extra-deps {io.github.o/u {:git/ref \"main\"}}}}}")))
+              "t" {:untagged #{"o/u"}})]
+      (is (= #{"untagged" "unknown"} (set (map :state (:pins (edge g3 "o/u" "o/d"))))))
+      (is (= "untagged" (:state (edge g3 "o/u" "o/d")))))))
+
+(defn- chain-rows
+  "o/a <- o/b <- o/c, where b pins a's tag b-pin and c pins b's tag c-pin."
+  [b-pin c-pin]
+  (rows (repo "o" "a" :deps "{}" :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+        (repo "o" "b" :deps (pin-of "a" b-pin (if (= b-pin "v1.0.0") "1111111" "2222222"))
+              :tags [["v2.0.0" (sha "b")] ["v1.0.0" (sha "a")]])
+        (repo "o" "c" :deps (pin-of "b" c-pin (if (= c-pin "v1.0.0") "aaaaaaa" "bbbbbbb")))))
+
+(deftest blocked-by-names-what-a-library-waits-on
+  (let [g (deps/build-graph (chain-rows "v1.0.0" "v1.0.0") "t")]
+    (is (= ["o/a"] (:blocked_by (lib g "o/b"))))
+    (is (= ["o/b"] (:blocked_by (lib g "o/c"))))
+    (is (= [] (:blocked_by (lib g "o/a"))))))
+
+(deftest ready-edges-follow-the-spec-rule
+  (let [g     (deps/build-graph (chain-rows "v1.0.0" "v1.0.0") "t")
+        ready (:ready g)]
+    (is (= [["o/a" "o/b"]] (map (juxt :from :to) ready)) "b -> c waits, because b is blocked")
+    (is (= {:tag "v2.0.0" :sha (sha "2")} (:latest (first ready))))
+    (is (= [{:dep "io.github.o/a" :state "behind" :tag "v1.0.0"}]
+           (map #(select-keys % [:dep :state :tag]) (:pins (first ready))))))
+  (testing "with b's pin moved to a's latest, a -> b is not behind and b -> c is ready"
+    (let [g (deps/build-graph (chain-rows "v2.0.0" "v1.0.0") "t")]
+      (is (= [["o/b" "o/c"]] (map (juxt :from :to) (:ready g))))
+      (is (= [] (:blocked_by (lib g "o/b")))))))
+
+(deftest ready-lists-only-the-behind-pins
+  (let [dep (fn [t s] (str "io.github.o/a {:git/tag \"" t "\" :git/sha \"" s "\"}"))
+        g   (deps/build-graph
+             (rows (repo "o" "a" :deps "{}" :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                   (repo "o" "d" :deps (str "{:deps {" (dep "v1.0.0" "1111111") "}
+                                             :aliases {:t {:extra-deps {" (dep "v2.0.0" "2222222") "}}}}")))
+             "t")
+        pins (:pins (first (:ready g)))]
+    (is (= 2 (count (:pins (edge g "o/a" "o/d")))))
+    (is (= ["v1.0.0"] (map :tag pins)))))
+
+(deftest no-ready-edge-from-an-untagged-or-unreadable-library
+  (testing "untagged library, behind pin"
+    (let [g (deps/build-graph
+             (rows (repo "o" "u" :deps "{}")
+                   (repo "o" "d" :deps (str "{:deps {io.github.o/u {:git/sha \"" (sha "6") "\"}}}")))
+             "t")]
+      (is (= "behind" (:state (edge g "o/u" "o/d"))))
+      (is (= [] (:ready g)))))
+  (testing "library whose deps.edn does not parse"
+    (let [g (deps/build-graph
+             (rows (repo "o" "bad" :deps "{:deps {" :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                   (repo "o" "d" :deps (pin-of "bad" "v1.0.0" "1111111")))
+             "t")]
+      (is (true? (:unreadable (lib g "o/bad"))))
+      (is (= "behind" (:state (edge g "o/bad" "o/d"))))
+      (is (= [] (:ready g))))))
+
+(deftest a-cycle-has-no-ready-edge
+  (let [g (deps/build-graph
+           (rows (repo "o" "x" :deps (pin-of "y" "v1.0.0" "1111111")
+                       :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                 (repo "o" "y" :deps (pin-of "x" "v1.0.0" "1111111")
+                       :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]]))
+           "t")]
+    (is (= "behind" (:state (edge g "o/x" "o/y"))))
+    (is (= "behind" (:state (edge g "o/y" "o/x"))))
+    (is (= [] (:ready g)))))
+
+(deftest a-one-sided-cycle-has-no-ready-edge
+  (let [g (deps/build-graph
+           (rows (repo "o" "x" :deps (pin-of "y" "v2.0.0" "2222222")
+                       :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                 (repo "o" "y" :deps (pin-of "x" "v1.0.0" "1111111")
+                       :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]]))
+           "t")]
+    (is (= ["o/x" "o/y"] (:cycle (lib g "o/x"))))
+    (is (= ["o/x" "o/y"] (:cycle (lib g "o/y"))))
+    (is (= "behind" (:state (edge g "o/x" "o/y"))))
+    (is (= [] (:ready g)))))
+
+(deftest no-ready-edge-from-a-library-whose-bb-edn-does-not-parse
+  (let [g (binding [*err* (java.io.StringWriter.)]
+            (deps/build-graph
+             (rows (repo "o" "a" :deps "{}" :bb "{:deps"
+                         :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                   (repo "o" "d" :deps (pin-of "a" "v1.0.0" "1111111")))
+             "t"))]
+    (is (true? (:bb_unreadable (lib g "o/a"))))
+    (is (= "behind" (:state (edge g "o/a" "o/d"))))
+    (is (= [] (:ready g)))))
+
+(deftest ready-is-in-the-graph
+  (let [g (deps/build-graph (chain-rows "v1.0.0" "v1.0.0") "t")]
+    (is (seq (:ready g)))
+    (is (= (:ready g) (deps/ready-edges (:libraries g) (:edges g))))
+    (is (= [:schema :generated_at :orgs :libraries :edges :ready] (keys g)))))
