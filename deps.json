@@ -8,10 +8,10 @@
       "ref" : null,
       "resolved" : null,
       "sha" : "a981b6cd3e99d1866497306b5afa5e70a640d46c",
-      "state" : "current",
+      "state" : "behind",
       "tag" : null
     } ],
-    "state" : "current",
+    "state" : "behind",
     "to" : "jolt-lang/glimmer-cui"
   }, {
     "dep" : "jlt-commons/ebb",
@@ -1350,7 +1350,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-11T21:21:22Z",
+  "generated_at" : "2026-12-12T11:28:38Z",
   "libraries" : [ {
     "cycle" : [ ],
     "default_branch" : "main",
@@ -1470,7 +1470,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/cui-jolt",
     "latest" : {
-      "sha" : "a981b6cd3e99d1866497306b5afa5e70a640d46c",
+      "sha" : "6cc70fe6cd180627fba77ae7a46413b0cc46c366",
       "tag" : null
     },
     "name" : "cui-jolt",
@@ -1722,6 +1722,22 @@
   }, {
     "cycle" : [ ],
     "default_branch" : "main",
+    "git_url" : "https://github.com/jlt-commons/is-jolt-fast-yet.git",
+    "has_deps" : false,
+    "id" : "jlt-commons/is-jolt-fast-yet",
+    "latest" : {
+      "sha" : "53f20f81a9a15b346f05b5e08a237ea4abfbe118",
+      "tag" : null
+    },
+    "name" : "is-jolt-fast-yet",
+    "org" : "jlt-commons",
+    "unreadable" : false,
+    "upstream" : [ ],
+    "url" : "https://github.com/jlt-commons/is-jolt-fast-yet",
+    "waves" : [ ]
+  }, {
+    "cycle" : [ ],
+    "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/jlt-commons.github.io.git",
     "has_deps" : true,
     "id" : "jlt-commons/jlt-commons.github.io",
@@ -1966,7 +1982,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/plumeria",
     "latest" : {
-      "sha" : "f8732882a32e1b921c3699a90502ee4d9979c9e9",
+      "sha" : "9076abef92cebdd54d27f7e1f5bd817ad8a90c1b",
       "tag" : null
     },
     "name" : "plumeria",
