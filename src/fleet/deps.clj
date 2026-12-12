@@ -225,7 +225,8 @@
   ids accepted as untagged, compared in lower case."
   ([rows now] (build-graph rows now {}))
   ([rows now {:keys [compare untagged] :or {untagged #{}}}]
-  (let [rows  (remove #(or (:private %) (:archived %)) rows)
+  (let [untagged (into #{} (map str/lower-case) untagged)
+        rows  (remove #(or (:private %) (:archived %)) rows)
         libs  (mapv (fn [r]
                       (let [form (when (:deps-text r) (read-deps (:deps-text r)))
                             bb-form (when (:bb-text r) (read-deps (:bb-text r)))

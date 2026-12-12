@@ -254,7 +254,13 @@
            (rows (repo "o" "U" :deps "{}")
                  (repo "o" "d" :deps "{:deps {io.github.o/U {:git/sha \"6666666\"}}}"))
            "t" {:untagged #{"o/u"}})]
-    (is (= "untagged" (:state (edge g "o/U" "o/d"))))))
+    (is (= "untagged" (:state (edge g "o/U" "o/d")))))
+  (testing "a mixed-case id in fleet.json matches a lower-case repository"
+    (let [g (deps/build-graph
+             (rows (repo "o" "u" :deps "{}")
+                   (repo "o" "d" :deps "{:deps {io.github.o/u {:git/sha \"6666666\"}}}"))
+             "t" {:untagged #{"O/U"}})]
+      (is (= "untagged" (:state (edge g "o/u" "o/d")))))))
 
 (deftest worst-ranks-behind-current-untagged-unknown
   (let [pins   (fn [& dep-strs] (str "{:deps {" (str/join " " dep-strs) "}}"))
