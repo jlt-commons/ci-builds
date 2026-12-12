@@ -309,6 +309,12 @@ contents of `antq/bump`. Ripple never merges anything, and the pull requests
 keep the reviewers from the `ripple` block. The body gains a Ripple section,
 and a focused run adds a Not ready yet section.
 
+A ripple run and the daily sweep can overlap on the same repo's `antq/bump`.
+The push uses `--force-with-lease` against the head it read at the start, so
+the losing run fails loudly, and both compute the same lane from the current
+`deps.json`. If a dispatched ripple run fails or is lost, a hand run of `deps`
+with `ripple-all` ticked re-plans every repo.
+
 Run `deps` by hand with `ripple-all` ticked to plan every repo rather than only
 the ones whose entry changed, which is how a newly opted-in repo gets its first
 pull request.

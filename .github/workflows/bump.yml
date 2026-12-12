@@ -18,9 +18,10 @@ name: bump
 #
 # Ripple mode (the ripple input, set by deps.yml) runs the one lane that
 # fleet:ripple plans for each repo from the current deps.json, instead of the
-# lanes input. The repos come from the ripple block of fleet.json. It has its
-# own concurrency group, so a queued ripple run and the daily sweep do not
-# cancel each other.
+# lanes input. The repos come from the ripple block of fleet.json. Every ripple
+# run gets its own concurrency group (bump-ripple-<run id>), so nothing queues
+# behind or cancels a ripple dispatch. Overlapping runs on one repo are guarded
+# by the push's --force-with-lease.
 # ---------------------------------------------------------------------------
 
 on:
@@ -50,7 +51,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bump-${{ inputs.ripple && 'ripple' || 'sweep' }}
+  group: ${{ inputs.ripple && format('bump-ripple-{0}', github.run_id) || 'bump-sweep' }}
   cancel-in-progress: false
 
 env:
@@ -113,7 +114,9 @@ jobs:
           set -euo pipefail
           git fetch origin status
           git show origin/status:status.json > "$RUNNER_TEMP/status.json"
-          git show origin/status:deps.json > "$RUNNER_TEMP/deps.json"
+          if [ "${{ inputs.ripple }}" = "true" ]; then
+            git show origin/status:deps.json > "$RUNNER_TEMP/deps.json"
+          fi
 
       - uses: jlt-commons/setup-jolt@v1
         with:
