@@ -342,8 +342,9 @@ everything that has to follow it. The `deps` workflow runs it hourly and
 commits `deps.json` to the `status` branch, beside `status.json`. The page at
 <https://jlt-commons.github.io/fleet/deps.html> reads it.
 
-It reads each repository's root `deps.edn`, tags and default branch head
-through GraphQL, one query per 25 repositories. Every git coordinate that
+It reads each repository's root `deps.edn` and `bb.edn`, its tags and its
+default branch head through GraphQL, one query per 25 repositories. Each pin
+names the `file` it came from. Every git coordinate that
 names a repository in either organization becomes an edge from the dependency
 to the dependent. It resolves by `:git/url` first, then by an
 `io.github.OWNER/NAME` or `com.github.OWNER/NAME` symbol. `:local/root` (dev

@@ -9,11 +9,12 @@
 
 (defn- repo
   "A repository node as the GraphQL query returns it."
-  [org name & {:keys [deps tags head private archived fork]}]
+  [org name & {:keys [deps bb tags head private archived fork]}]
   {:name name :url (str "https://github.com/" org "/" name)
    :isPrivate (boolean private) :isArchived (boolean archived) :isFork (boolean fork)
    :defaultBranchRef {:name "main" :target {:oid (or head (sha "f"))}}
    :deps (when deps {:text deps})
+   :bb (when bb {:text bb})
    :refs {:nodes (mapv (fn [[t s annotated?]]
                          {:name t :target (if annotated?
                                             {:oid (sha "9") :target {:oid s}}
@@ -90,7 +91,7 @@
       (let [e (edge g "jlt-commons/a" "jlt-commons/b")]
         (is (= "behind" (:state e)))
         (is (= [{:tag "v0.1.0" :sha "1111111" :ref nil :resolved "v0.1.0" :state "behind"
-                 :dep "io.github.jlt-commons/a" :path ["deps"]}]
+                 :dep "io.github.jlt-commons/a" :path ["deps"] :file "deps.edn"}]
                (:pins e)))))
     (testing "a sha matching the latest tag's commit is current"
       (is (= "current" (:state (edge g "jlt-commons/b" "jlt-commons/c"))))
@@ -102,6 +103,40 @@
       (is (= "behind" (:state (edge g "jolt-lang/time" "jolt-lang/d")))))
     (is (= 4 (count (:edges g))) "maven, local and out-of-org coordinates are not edges")
     (is (nil? (edge g "jlt-commons/b" "jlt-commons/secret")))))
+
+(def ^:private pin-a
+  "{:deps {io.github.jlt-commons/a {:git/tag \"v0.1.0\" :git/sha \"1111111\"}}}")
+
+(defn- graph-of [& nodes]
+  (deps/build-graph (map #(deps/repo-row "jlt-commons" %) nodes) "2026-11-20T00:00:00Z"))
+
+(deftest bb-edn-pins-are-edges-and-say-their-file
+  (let [bb "{:deps {io.github.jlt-commons/a {:git/tag \"v0.2.0\" :git/sha \"3333333\"}} :tasks {t (shell \"x\")}}"
+        g  (graph-of (repo "jlt-commons" "a" :deps "{}" :tags [["v0.2.0" (sha "3")]])
+                     (repo "jlt-commons" "e" :deps "{:deps {}}" :bb bb))
+        p  (first (:pins (edge g "jlt-commons/a" "jlt-commons/e")))]
+    (is (some? p))
+    (is (= "bb.edn" (:file p)))
+    (is (= ["deps"] (:path p)))
+    (is (= "current" (:state p)))))
+
+(deftest the-same-pin-in-both-files-is-two-pins
+  (let [g (graph-of (repo "jlt-commons" "a" :deps "{}" :tags [["v0.1.0" (sha "1")]])
+                    (repo "jlt-commons" "e" :deps pin-a :bb pin-a))
+        e (edge g "jlt-commons/a" "jlt-commons/e")]
+    (is (= 1 (count (filter #(and (= "jlt-commons/a" (:from %)) (= "jlt-commons/e" (:to %))) (:edges g)))))
+    (is (= 2 (count (:pins e))))
+    (is (= #{"deps.edn" "bb.edn"} (set (map :file (:pins e)))))))
+
+(deftest an-unparseable-bb-edn-warns-and-keeps-deps-edn-edges
+  (let [err (java.io.StringWriter.)
+        g   (binding [*err* err]
+              (graph-of (repo "jlt-commons" "a" :deps "{}" :tags [["v0.1.0" (sha "1")]])
+                        (repo "jlt-commons" "e" :deps pin-a :bb "{:deps")))
+        out (str err)]
+    (is (some? (edge g "jlt-commons/a" "jlt-commons/e")))
+    (is (false? (:unreadable (lib g "jlt-commons/e"))))
+    (is (str/includes? out "bb.edn does not parse"))))
 
 (deftest a-sha-between-tags-is-judged-by-comparing-with-the-latest-tag
   (let [pin  (fn [s] (str "{:deps {io.github.o/a {:git/sha \"" s "\"}}}"))

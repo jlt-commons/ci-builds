@@ -1,7 +1,7 @@
 (ns fleet.deps
   "The library dependency graph across the jlt-commons and jolt-lang
   organizations. One GraphQL query per page of an organization's repositories
-  returns each repository's root deps.edn, its tags and its default branch
+  returns each repository's root deps.edn and bb.edn, its tags and its default branch
   head. Every git coordinate in a deps.edn that names a repository in one of
   the organizations becomes an edge from the dependency to the dependent.
 
@@ -11,8 +11,8 @@
 
   Coordinates resolve by :git/url, then by an io.github.OWNER/NAME or
   com.github.OWNER/NAME symbol. :local/root (dev overrides, subprojects inside
-  one repository) and :mvn/version are not edges. Only the root deps.edn of a
-  repository is read."
+  one repository) and :mvn/version are not edges. Only the root deps.edn and
+  bb.edn of a repository are read, and each pin says which one it came from."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]))
 
@@ -97,6 +97,7 @@
    :head      (get-in node [:defaultBranchRef :target :oid])
    :branch    (get-in node [:defaultBranchRef :name])
    :deps-text (get-in node [:deps :text])
+   :bb-text   (get-in node [:bb :text])
    :tags      (mapv (fn [r] {:name (:name r)
                              :sha  (or (get-in r [:target :target :oid]) (get-in r [:target :oid]))})
                     (get-in node [:refs :nodes]))})
@@ -192,9 +193,12 @@
   (let [rows  (remove #(or (:private %) (:archived %)) rows)
         libs  (mapv (fn [r]
                       (let [form (when (:deps-text r) (read-deps (:deps-text r)))
+                            bb-form (when (:bb-text r) (read-deps (:bb-text r)))
                             lt   (latest-tag (:tags r))]
                         (when (and (:deps-text r) (nil? form))
                           (warn (str (:org r) "/" (:name r)) "deps.edn does not parse, no edges read"))
+                        (when (and (:bb-text r) (nil? bb-form))
+                          (warn (str (:org r) "/" (:name r)) "bb.edn does not parse, its pins are not read"))
                         {:id         (str (:org r) "/" (:name r))
                          :org        (:org r)
                          :name       (:name r)
@@ -206,16 +210,20 @@
                          :tags       (:tags r)
                          :has_deps   (some? (:deps-text r))
                          :unreadable (boolean (and (:deps-text r) (nil? form)))
-                         :coords     (when (map? form) (dep-coords form))}))
+                         :coords     (vec (concat
+                                           (when (map? form)
+                                             (map #(conj (vec %) "deps.edn") (dep-coords form)))
+                                           (when (map? bb-form)
+                                             (map #(conj (vec %) "bb.edn") (dep-coords bb-form)))))}))
                     rows)
         by-id (into {} (map (juxt (comp str/lower-case :id) identity)) libs)
         edges (->> libs
                    (mapcat (fn [dependent]
-                             (for [[k coord path] (:coords dependent)
+                             (for [[k coord path file] (:coords dependent)
                                    :let [dep (some-> (coord-repo k coord) str/lower-case by-id)]
                                    :when (and dep (not= (:id dep) (:id dependent)))]
                                [[(:id dep) (:id dependent)]
-                                (assoc (pin-state dep coord compare) :dep (str k) :path path)])))
+                                (assoc (pin-state dep coord compare) :dep (str k) :path path :file file)])))
                    (reduce (fn [m [k pin]] (update m k (fnil conj []) pin)) {})
                    (map (fn [[[from to] pins]]
                           {:from from :to to
@@ -243,7 +251,7 @@
 ;;; ---------------------------------------------------------------- fetch
 
 (def query
-  "One page of an organization's repositories with their root deps.edn, up to
+  "One page of an organization's repositories with their root deps.edn and bb.edn, up to
   100 tags newest first, and the default branch head. Pages of 25: at 50,
   GitHub answered 502 for jlt-commons."
   "query($org: String!, $after: String) {
@@ -254,6 +262,7 @@
         name url isArchived isFork isPrivate
         defaultBranchRef { name target { oid } }
         deps: object(expression: \"HEAD:deps.edn\") { ... on Blob { text } }
+        bb: object(expression: \"HEAD:bb.edn\") { ... on Blob { text } }
         refs(refPrefix: \"refs/tags/\", first: 100, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) {
           nodes { name target { oid ... on Tag { target { oid } } } }
         }

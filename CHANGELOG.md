@@ -7,6 +7,7 @@ when it merges, and a tag moves that section under its version number.
 
 ### Added
 
+- `fleet:deps` reads each repository's root `bb.edn` as well, and every pin names its `file`.
 - `jolt fleet:pins` classifies bare-sha git pins for the ripple migration.
 - The bump sweep has a `pins` lane (`antq/pins`, "Pin git deps by tag"), run by hand with `lanes=pins`. `fleet:bump` reads a `LANES` env list (default `jolt,deps`).
 

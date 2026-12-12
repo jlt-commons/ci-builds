@@ -31,7 +31,7 @@
 
 (defn classify
   "One row per bare-sha pin in graph (deps.json with keyword keys):
-  {:dependent :library :dep :path :sha :class :tag}, sorted by dependent,
+  {:dependent :library :dep :path :file :sha :class :tag}, sorted by dependent,
   library and path. :tag is the resolved tag for class a, else nil. org keeps
   only dependents under that organization, nil keeps all. untagged is a set of
   library ids."
@@ -46,6 +46,7 @@
                       :library   from
                       :dep       (:dep pin)
                       :path      (:path pin)
+                      :file      (:file pin)
                       :sha       (:sha pin)
                       :class     (pin-class (get libs from) (or untagged #{}) (:resolved pin))
                       :tag       (:resolved pin)})))

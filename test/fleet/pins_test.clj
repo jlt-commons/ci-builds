@@ -9,7 +9,7 @@
   (:import (java.io StringWriter)))
 
 (defn- pin [& {:as over}]
-  (merge {:dep "io.github.example/lib-a" :path ["deps"] :tag nil :sha "1111111"
+  (merge {:dep "io.github.example/lib-a" :path ["deps"] :file "deps.edn" :tag nil :sha "1111111"
           :ref nil :resolved nil :state "behind"}
          over))
 
@@ -26,7 +26,7 @@
                             {:org "example"})]
     (is (= 1 (count rows)))
     (is (= {:class "a" :tag "v0.9.0" :dependent "example/app" :library "example/lib-a"
-            :dep "io.github.example/lib-a" :path ["deps"] :sha "1111111"}
+            :dep "io.github.example/lib-a" :path ["deps"] :file "deps.edn" :sha "1111111"}
            (first rows)))))
 
 (deftest classify-b
