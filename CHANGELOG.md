@@ -11,6 +11,7 @@ when it merges, and a tag moves that section under its version number.
 - `fleet:deps` reads each repository's root `bb.edn` as well, and every pin names its `file`.
 - `jolt fleet:pins` classifies bare-sha git pins for the ripple migration.
 - The bump sweep has a `pins` lane (`antq/pins`, "Pin git deps by tag"), run by hand with `lanes=pins`. `fleet:bump` reads a `LANES` env list (default `jolt,deps`).
+- Ripple trigger: every hourly `deps` run plans the ready edges (`jolt fleet:ripple`, keys `ripple` and `hold` in `fleet.json`) and dispatches `bump` in ripple mode, with `RIPPLE=true`, for the repos whose plan changed. A ready bare-sha pin on a tag's commit gets the pins lane first, otherwise the deps lane runs, focused on the ready libraries in repos that are not also under `bump`. PR bodies gain a Ripple section. The committed `ripple` block is empty, so nothing dispatches yet. `deps` takes a `ripple-all` input to plan every repo.
 
 ### Changed
 

@@ -15,6 +15,12 @@ name: bump
 # Scheduled runs always write. canary.yml's bump-trigger job also dispatches
 # this with dry-run unticked, once per jolt release, as soon as the canary
 # passes that release for at least one project.
+#
+# Ripple mode (the ripple input, set by deps.yml) runs the one lane that
+# fleet:ripple plans for each repo from the current deps.json, instead of the
+# lanes input. The repos come from the ripple block of fleet.json. It has its
+# own concurrency group, so a queued ripple run and the daily sweep do not
+# cancel each other.
 # ---------------------------------------------------------------------------
 
 on:
@@ -35,12 +41,16 @@ on:
         description: "Lanes to run: jolt, deps, pins"
         type: string
         default: "jolt,deps"
+      ripple:
+        description: "Ripple mode: run the lane fleet:ripple plans for each repo (repos from the ripple block of fleet.json)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: bump
+  group: bump-${{ inputs.ripple && 'ripple' || 'sweep' }}
   cancel-in-progress: false
 
 env:
@@ -78,6 +88,7 @@ jobs:
         id: plan
         env:
           REPOS: ${{ inputs.repos }}
+          RIPPLE: ${{ inputs.ripple }}
         run: |
           set -euo pipefail
           repos="$(jolt fleet:bump-repos)"
@@ -102,6 +113,7 @@ jobs:
           set -euo pipefail
           git fetch origin status
           git show origin/status:status.json > "$RUNNER_TEMP/status.json"
+          git show origin/status:deps.json > "$RUNNER_TEMP/deps.json"
 
       - uses: jlt-commons/setup-jolt@v1
         with:
@@ -189,4 +201,6 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry-run }}
           REPO: ${{ matrix.repo }}
           LANES: ${{ inputs.lanes }}
+          RIPPLE: ${{ inputs.ripple }}
+          DEPS_JSON: ${{ runner.temp }}/deps.json
         run: jolt fleet:bump "$REPO"

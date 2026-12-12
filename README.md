@@ -270,10 +270,48 @@ commit, and dry-run one project before merging that.
 Locally, `jolt fleet:bump-repos` prints the repos to sweep (env `FLEET_JSON`,
 `REPOS`), `jolt fleet:bump <repo>` runs one and prints a JSON line per branch
 (env `LANES`, a comma list of `jolt`, `deps` and `pins`, default `jolt,deps`;
-a blank name or an unknown lane is a usage error), and `jolt fleet:bump-trigger`
+a blank name or an unknown lane is a usage error; with `RIPPLE=true` it runs
+only the lane ripple plans from the `DEPS_JSON` file, and `LANES` is ignored),
+`jolt fleet:ripple --new FILE [--old FILE] [--all]` prints the repos whose
+ripple plan changed, and `jolt fleet:bump-trigger`
 says whether the canary would start the sweep (env `STATUS_JSON`, `LATEST`).
 `jolt tasks` lists the
 environment each one reads.
+
+### ripple
+
+`ripple` turns a new library tag into bump pull requests in the projects that
+depend on it. Every hourly `deps` run works out which ready edges it can act on
+(ready is defined under "Dependency graph" below), compares that plan with the
+one for the previous `deps.json`, and dispatches `bump` in ripple mode for the
+repos whose entry changed. Two keys in `fleet.json` control it:
+
+```json
+"ripple": {"docs-engine": {"reviewers": ["burinc", "yogthos"]}},
+"hold": ["jlt-commons/writ"]
+```
+
+`ripple` lists the dependents that take part, with reviewers checked the same
+way as under `bump`. `hold` lists libraries by `owner/repo`, matched without
+regard to case, that ripple leaves alone in both directions: nothing is
+proposed for their dependents, and nothing for the held library itself. An
+empty `ripple` block is the off switch, since then nothing is dispatched.
+
+Each repo in the plan either gets a lane or a skip reason. The reasons are
+`held`, `not opted in`, `jolt-lang dependent (P5)` for dependents outside
+jlt-commons, and `bare sha between tags` for a pin that sits on a bare sha
+between two tags. A repo with a ready bare-sha pin on a tag's commit gets the
+pins lane first, and its deps run waits until that pull request has merged.
+Otherwise it gets the deps lane. That lane runs with `--focus` on the ready
+libraries only in a repo that is not also under `bump`. A repo in both blocks
+gets the plain deps lane, so ripple and the daily sweep don't fight over the
+contents of `antq/bump`. Ripple never merges anything, and the pull requests
+keep the reviewers from the `ripple` block. The body gains a Ripple section,
+and a focused run adds a Not ready yet section.
+
+Run `deps` by hand with `ripple-all` ticked to plan every repo rather than only
+the ones whose entry changed, which is how a newly opted-in repo gets its first
+pull request.
 
 ### automerge
 
@@ -579,7 +617,7 @@ jolt nrepl-server   # a REPL for editors, writes .nrepl-port
 The tasks are in `deps.edn`: `test`, and the `fleet:` tools the workflows call
 (`fleet:own-pin`, `fleet:uncovered`, `fleet:status`, `fleet:refresh`,
 `fleet:publish`, `fleet:fanout`, `fleet:plan`, `fleet:report`, `fleet:deps`,
-`fleet:deps-publish`, `fleet:bump-repos`, `fleet:bump`, `fleet:bump-trigger`, `fleet:automerge`). The prefix keeps
+`fleet:deps-publish`, `fleet:bump-repos`, `fleet:bump`, `fleet:ripple`, `fleet:bump-trigger`, `fleet:automerge`). The prefix keeps
 them clear of jolt's own subcommands. Code is in `src/fleet/` and tests in
 `test/fleet/`. The ones that touch GitHub take `GH_TOKEN` from the environment,
 and the network sits behind injected functions, so the suite runs offline.
