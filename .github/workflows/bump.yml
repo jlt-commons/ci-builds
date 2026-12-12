@@ -3,7 +3,8 @@ name: bump
 # ---------------------------------------------------------------------------
 # The daily bump sweep. yeesun (an antq fork that understands Jolt pins) runs
 # over every repo opted in under "bump" in fleet.json in two lanes, each with
-# its own pull request: antq/jolt moves only the Jolt pin, antq/bump moves
+# its own pull request (a third, pins, runs only when a hand-run asks for it
+# with lanes=pins and opens antq/pins): antq/jolt moves only the Jolt pin, antq/bump moves
 # everything else. The sweep never merges anything. automerge.yml merges a
 # clean antq/jolt PR in repos with "automerge": true; antq/bump PRs always wait
 # for a person. With an empty "bump" map the plan job emits [] and the bump job
@@ -29,6 +30,10 @@ on:
         description: "Dry run: print what would change, push nothing"
         type: boolean
         default: true
+      lanes:
+        description: "Lanes to run: jolt, deps, pins"
+        type: string
+        default: "jolt,deps"
 
 permissions:
   contents: read
@@ -182,4 +187,5 @@ jobs:
           STATUS_JSON: ${{ runner.temp }}/status.json
           DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry-run }}
           REPO: ${{ matrix.repo }}
+          LANES: ${{ inputs.lanes }}
         run: jolt fleet:bump "$REPO"

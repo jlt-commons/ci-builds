@@ -428,7 +428,21 @@
 
 (def ^:private bump-usage
   (str "bump <repo>   (env: GH_TOKEN BOT_LOGIN BOT_ID YEESUN_SHA WRITE_AUTH READ_AUTH STATUS_JSON"
-       " [OWNER FLEET_JSON DRY_RUN RUNNER_TEMP])"))
+       " [OWNER FLEET_JSON DRY_RUN RUNNER_TEMP LANES=jolt,deps])"))
+
+(defn- parse-lanes
+  "The lanes named by the LANES env value: a comma list of jolt, deps and
+  pins. Nil or blank gives [:jolt :deps]. Names are trimmed, duplicates
+  collapse to their first place and order is kept. Returns {:lanes [..]} or
+  {:error msg} for an unknown or empty name."
+  [value]
+  (if (str/blank? value)
+    {:lanes [:jolt :deps]}
+    (let [names (mapv str/trim (str/split value #"," -1))
+          bad   (first (remove #{"jolt" "deps" "pins"} names))]
+      (if bad
+        {:error (str "bump: unknown lane " bad)}
+        {:lanes (mapv keyword (distinct names))}))))
 
 (defn- git-env
   "Environment for git that sends each header in headers to github.com over
@@ -459,13 +473,14 @@
    :dry-run?  (not= "false" (get env "DRY_RUN"))})
 
 (defn bump-main
-  "fleet:bump <repo>: run one repository through both lanes of the bump sweep,
-  jolt then deps, and print each lane's result as one JSON line. Exit 1 when
-  either lane is :failed, else 0.
+  "fleet:bump <repo>: run one repository through the lanes of the bump sweep
+  named by LANES (default jolt,deps; pins is the third), in the order given,
+  and print each lane's result as one JSON line. Exit 1 when any lane is
+  :failed, else 0. An unknown or empty lane name exits 2.
   Env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_SHA, WRITE_AUTH, READ_AUTH,
   STATUS_JSON (all required), OWNER (default jlt-commons), FLEET_JSON,
   DRY_RUN (only \"false\" makes a real run; anything else is a dry run),
-  RUNNER_TEMP (work dir)."
+  RUNNER_TEMP (work dir), LANES (comma list of jolt, deps, pins)."
   ([args] (bump-main args (into {} (System/getenv)) {}))
   ([args env deps]
    (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA"
@@ -479,9 +494,13 @@
        (not= 1 (count args))
        (usage-error bump-usage nil)
 
+       (:error (parse-lanes (get env "LANES")))
+       (do (err (:error (parse-lanes (get env "LANES")))) 2)
+
        :else
        (guarded "bump"
                 #(let [repo   (first args)
+                       lanes  (:lanes (parse-lanes (get env "LANES")))
                        config (bump/bump-config (load-fleet env))]
                    (if-not (contains? config repo)
                      (do (err (str "bump: unknown repo " repo)) 2)
@@ -490,7 +509,7 @@
                            ;; A dry run prints the diff and PR body; keep them
                            ;; off stdout so it holds only the JSON lines.
                            results (binding [*out* *err*]
-                                     (mapv #(bump/bump-repo! ctx repo %) [:jolt :deps]))]
+                                     (mapv #(bump/bump-repo! ctx repo %) lanes))]
                        (doseq [res results]
                          (when (= :skipped (:outcome res))
                            (err (str "::warning::bump " repo " (" (name (:lane res)) "): " (:reason res))))

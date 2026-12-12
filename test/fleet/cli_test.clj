@@ -553,3 +553,18 @@
   (let [r (run-automerge ["nope"] (automerge-env) {})]
     (is (= 2 (:rc r)))
     (is (empty? (:calls r)))))
+
+(deftest bump-lanes-env
+  (let [lanes (fn [v] (let [r (run-bump ["ebb"] (cond-> (bump-env) v (assoc "LANES" v)) {:outcome :no-change})]
+                        [(:rc r) (mapv #(nth % 2) (:calls r)) (:err r)]))]
+    (is (= [0 [:jolt :deps]] (take 2 (lanes nil))))
+    (is (= [0 [:jolt :deps]] (take 2 (lanes "  "))))
+    (is (= [0 [:pins]] (take 2 (lanes "pins"))))
+    (is (= [0 [:deps :pins]] (take 2 (lanes " deps , pins,deps"))))
+    (let [[rc calls err] (lanes "bogus")]
+      (is (= 2 rc))
+      (is (empty? calls))
+      (is (str/includes? err "bump: unknown lane bogus")))
+    (let [[rc calls] (lanes "jolt,,deps")]
+      (is (= 2 rc))
+      (is (empty? calls)))))

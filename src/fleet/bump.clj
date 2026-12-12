@@ -187,6 +187,8 @@
 
 (def pr-title "Bump Jolt deps")
 
+(def pins-title "Pin git deps by tag")
+
 (defn jolt-pr-title [target] (str "Bump Jolt to " target))
 
 (def automerge-marker
@@ -314,6 +316,36 @@
        (conj (cond (and automerge? clean?) (str jolt-auto-closing "\n\n" automerge-marker)
                    automerge?              jolt-no-auto
                    :else                   closing))))))
+
+(def ^:private pins-opening
+  "Opened by the ci-builds bump sweep (pins lane). It adds :git/tag to git deps pinned by sha alone. Every sha stays exactly as it was, so no dependency moves.")
+
+(def ^:private pins-closing
+  "The sweep never merges this PR. If you push to antq/pins (including Update branch), the sweep stops refreshing it. If you close this PR without merging, the sweep leaves this repo's pins lane alone until the branch is deleted. Green CI here means this project's checks passed. The reviewer decides.")
+
+(defn pins-pr-body
+  "The pins lane's PR body, markdown. tagged holds the yeesun entries that got
+  a :git/tag ({:name :file :sha :tag}), left the entries it couldn't tag
+  ({:name :file :sha :result}). It never carries the automerge marker."
+  [{:keys [tagged left]}]
+  (str/join
+   "\n\n"
+   (cond-> [pins-opening
+            (str "| dep | file | sha | tag |\n| --- | --- | --- | --- |\n"
+                 (str/join "\n"
+                           (map (fn [e] (str "| " (:name e) " | " (file-cell e) " | " (:sha e)
+                                             " | " (:tag e) " |"))
+                                tagged)))]
+     (seq left)
+     (conj (str "### Left as sha only\n\n"
+                (str/join "\n"
+                          (map (fn [e] (str "- " (:name e) " in " (file-cell e) ": "
+                                            (if (= "no-tag" (:result e))
+                                              "no tag points at this commit"
+                                              "the repository's tags couldn't be read")))
+                               left))))
+     true
+     (conj pins-closing))))
 
 ;;; ------------------------------------------------- verify the rewrite
 
@@ -450,12 +482,14 @@
 
 (def lane-branch
   "The branch each lane pushes and opens its PR from."
-  {:jolt "antq/jolt" :deps "antq/bump"})
+  {:jolt "antq/jolt" :deps "antq/bump" :pins "antq/pins"})
 
 (defn- jolt-entry? [e] (= "jolt-lang/jolt" (:name e)))
 
-(defn- bump!
-  [{:keys [gh sh owner config status bot write-env work-dir dry-run?] :as ctx} repo lane]
+(defn- prepare!
+  "Config, archived check, branch rules, branch check and clone. Returns
+  {:conf :base :default :act :dir}, or finishes the run early."
+  [{:keys [gh sh owner config write-env work-dir] :as ctx} repo lane]
   (let [branch (lane-branch lane)
         conf (get config repo)
         _    (when (:error conf) (finish! {:outcome :skipped :reason (:error conf)}))
@@ -477,8 +511,25 @@
                           (sh nil write-env "git" "clone" "--depth" "1" "--branch" default
                               (str "https://github.com/" owner "/" repo) dir)]
                       (when-not (zero? exit)
-                        (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
-        report-args ["--jolt" "--reporter=json"]
+                        (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))]
+    {:conf conf :base base :default default :act act :dir dir}))
+
+(defn- dirty?
+  "True when dir has tracked-file changes, matching what `commit -am` commits:
+  the Clojure CLI leaves an untracked .cpcache/ in the clone."
+  [{:keys [sh]} dir]
+  (step "git status"
+        #(let [{:keys [exit out err]} (sh dir {} "git" "status" "--porcelain"
+                                          "--untracked-files=no")]
+           (when-not (zero? exit)
+             (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))
+           (not (str/blank? out)))))
+
+(defn- antq-change!
+  "The jolt and deps lanes' middle: report, upgrade, re-check, verify. Returns
+  {:title :body}, or finishes the run early."
+  [{:keys [status] :as ctx} repo lane {:keys [conf dir]}]
+  (let [report-args ["--jolt" "--reporter=json"]
         classified (step "antq report"
                          #(classify (parse-report (run-antq! ctx dir report-args))))
         target (jolt-target classified)
@@ -500,37 +551,58 @@
                     #(parse-report (run-antq! ctx dir report-args)))
         {:keys [bumped not-rewritten jolt-partial?]}
         (verify-bumps pre after (if (= :jolt lane) pin {:bump? false}) target)
-        ;; Tracked files only, matching what `commit -am` commits: the Clojure
-        ;; CLI leaves an untracked .cpcache/ in the clone.
-        dirty (step "git status"
-                    #(let [{:keys [exit out err]} (sh dir {} "git" "status" "--porcelain"
-                                                      "--untracked-files=no")]
-                       (when-not (zero? exit)
-                         (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))
-                       (not (str/blank? out))))
-        _    (when-not dirty
+        _    (when-not (dirty? ctx dir)
                (finish! (if (seq not-rewritten)
                           {:outcome :skipped :reason (stuck-reason not-rewritten)}
                           {:outcome :no-change :reason nil})))
         _    (when (empty? bumped)
                (finish! {:outcome :failed
-                         :reason "antq changed files but the report lists nothing to bump"}))
-        title (if (= :jolt lane) (jolt-pr-title target) pr-title)
-        {:keys [login id]} bot
-        _    (step "git commit"
-                   #(let [{:keys [exit err]}
-                          (sh dir {} "git" "-c" (str "user.name=" login)
-                              "-c" (str "user.email=" id "+" login "@users.noreply.github.com")
-                              "commit" "-am" title)]
-                      (when-not (zero? exit)
-                        (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
-        body (if (= :jolt lane)
-               (jolt-pr-body {:bumped bumped :not-rewritten not-rewritten
-                              :jolt-partial? jolt-partial? :target target
-                              :automerge? (:automerge conf)})
-               (pr-body {:bumped bumped :held (:held classified)
-                         :unresolved (:unresolved classified) :not-rewritten not-rewritten
-                         :jolt-partial? false :pin nil :target nil}))]
+                         :reason "antq changed files but the report lists nothing to bump"}))]
+    {:title (if (= :jolt lane) (jolt-pr-title target) pr-title)
+     :body  (if (= :jolt lane)
+              (jolt-pr-body {:bumped bumped :not-rewritten not-rewritten
+                             :jolt-partial? jolt-partial? :target target
+                             :automerge? (:automerge conf)})
+              (pr-body {:bumped bumped :held (:held classified)
+                        :unresolved (:unresolved classified) :not-rewritten not-rewritten
+                        :jolt-partial? false :pin nil :target nil}))}))
+
+(defn- pins-change!
+  "The pins lane's middle: tag bare-sha pins with yeesun, then check that no
+  taggable pin is left. Returns {:title :body}, or finishes the run early."
+  [ctx _repo _lane {:keys [dir]}]
+  (let [run   (fn [what args] (step what #(parse-report (run-antq! ctx dir args))))
+        first-run (run "yeesun tag-bare-shas" ["--tag-bare-shas" "--upgrade"])
+        tagged (filterv #(= "tagged" (:result %)) first-run)
+        left   (filterv #(contains? #{"no-tag" "tags-unreadable"} (:result %)) first-run)
+        check  (run "yeesun tag-bare-shas re-check" ["--tag-bare-shas"])
+        stuck  (filterv #(= "taggable" (:result %)) check)
+        _    (when (seq stuck)
+               (finish! {:outcome :skipped
+                         :reason (str/join "; " (map #(str "tag not written: " (:name %) " in " (:file %))
+                                                     stuck))}))
+        dirty (dirty? ctx dir)
+        _    (when (and (not dirty) (empty? tagged))
+               (finish! {:outcome :no-change :reason nil}))
+        _    (when (empty? tagged)
+               (finish! {:outcome :failed
+                         :reason "yeesun changed files but reported nothing tagged"}))]
+    {:title pins-title
+     :body  (pins-pr-body {:tagged tagged :left left})}))
+
+(defn- publish!
+  "Commit, print on a dry run, push, and open or refresh the lane's PR."
+  [{:keys [gh sh bot write-env dry-run?] :as ctx} repo lane
+   {:keys [base default act dir]} {:keys [title body]}]
+  (let [branch (lane-branch lane)
+        {:keys [login id]} bot]
+    (step "git commit"
+          #(let [{:keys [exit err]}
+                 (sh dir {} "git" "-c" (str "user.name=" login)
+                     "-c" (str "user.email=" id "+" login "@users.noreply.github.com")
+                     "commit" "-am" title)]
+             (when-not (zero? exit)
+               (throw (ex-info (str "exit " exit ": " (tail-lines err 5)) {})))))
     (when dry-run?
       (println (:out (sh dir {} "git" "show" "--stat" "HEAD")))
       (println (:out (sh dir {} "git" "show" "--format=" "HEAD")))
@@ -553,6 +625,11 @@
                {:outcome :refreshed
                 :reason  (when err (str "PR refreshed but requesting reviewers failed: " err))
                 :pr-url  (:html_url pr)})))))
+
+(defn- bump! [ctx repo lane]
+  (let [prep   (prepare! ctx repo lane)
+        change ((if (= :pins lane) pins-change! antq-change!) ctx repo lane prep)]
+    (publish! ctx repo lane prep change)))
 
 (def ^:private secret-env
   "Parent environment variables no child process may inherit."
