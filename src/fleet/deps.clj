@@ -197,7 +197,8 @@
 
 (defn ready-edges
   "The edges whose behind pins can be bumped now: the dependency has a latest
-  tag, a readable deps.edn and nothing behind or unknown itself. Each is
+  tag, a readable deps.edn and bb.edn, no cycle with the dependent, and
+  nothing behind or unknown itself. Each is
   {:from :to :latest {:tag :sha} :pins [behind pins only]}, sorted by [from to]."
   [libraries edges]
   (let [by-id (into {} (map (juxt :id identity)) libraries)]
@@ -208,6 +209,8 @@
                    (when (and (seq behind) l
                               (get-in l [:latest :tag])
                               (not (:unreadable l))
+                              (not (:bb_unreadable l))
+                              (not (some #{to} (:cycle l)))
                               (empty? (:blocked_by l)))
                      {:from from :to to :latest (:latest l) :pins behind}))))
          (sort-by (juxt :from :to))
@@ -219,7 +222,7 @@
   anything they pin. Each library carries its :upstream ids and the :waves
   and :cycle of its update-plan, and its :blocked_by ids. The top level lists
   the :ready edges. opts: :compare, see pin-state; :untagged, a set of library
-  ids accepted as untagged."
+  ids accepted as untagged, compared in lower case."
   ([rows now] (build-graph rows now {}))
   ([rows now {:keys [compare untagged] :or {untagged #{}}}]
   (let [rows  (remove #(or (:private %) (:archived %)) rows)
@@ -242,6 +245,7 @@
                          :tags       (:tags r)
                          :has_deps   (some? (:deps-text r))
                          :unreadable (boolean (and (:deps-text r) (nil? form)))
+                         :bb_unreadable (boolean (and (:bb-text r) (nil? bb-form)))
                          :coords     (vec (concat
                                            (when (map? form)
                                              (map #(conj (vec %) "deps.edn") (dep-coords form)))
@@ -255,7 +259,7 @@
                                    :let [dep (some-> (coord-repo k coord) str/lower-case by-id)]
                                    :when (and dep (not= (:id dep) (:id dependent)))]
                                [[(:id dep) (:id dependent)]
-                                (assoc (pin-state dep coord compare (contains? untagged (:id dep))) :dep (str k) :path path :file file)])))
+                                (assoc (pin-state dep coord compare (contains? untagged (str/lower-case (:id dep)))) :dep (str k) :path path :file file)])))
                    (reduce (fn [m [k pin]] (update m k (fnil conj []) pin)) {})
                    (map (fn [[[from to] pins]]
                           {:from from :to to

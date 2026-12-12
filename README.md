@@ -377,6 +377,8 @@ unknown pins. The top-level `ready` array holds one entry per such edge,
 `{from, to, latest: {tag, sha}, pins}`, sorted by `from` and `to`. `latest` is
 the tag to move to, and `pins` holds only the behind pins on that edge. A
 library with no tag, or whose `deps.edn` doesn't parse, is never the `from` of
+a ready edge. Libraries in a dependency cycle with the dependent, and
+libraries whose `deps.edn` or `bb.edn` does not parse, are never the `from` of
 a ready edge. Nothing about waves is stored, so the list is worked out fresh on
 each run. Each library's `blocked_by` is the sorted list of ids it pins with at
 least one behind or unknown pin, which is what it waits on before its own
@@ -437,8 +439,9 @@ Schema 1:
 | `libraries[].upstream` | every library it depends on, transitively |
 | `libraries[].waves` | the retag order after it gets a new tag: a list of waves, each a list of ids |
 | `libraries[].cycle` | libraries in a dependency cycle with it, left out of `waves` |
+| `libraries[].bb_unreadable` | true when its `bb.edn` exists and does not parse, so its bb.edn pins were not read |
 | `libraries[].blocked_by` | the ids it pins with at least one behind or unknown pin, sorted |
-| `edges[].from`, `to` | `from` is the dependency, `to` the library whose deps.edn pins it |
+| `edges[].from`, `to` | `from` is the dependency, `to` the library whose deps.edn or bb.edn pins it |
 | `edges[].state` | the worst state among its pins |
 | `edges[].pins[]` | one per coordinate: `dep` (the symbol), `path` (the keys to the map holding it, e.g. `["aliases","test","extra-deps"]`), `tag`, `sha`, `ref`, `resolved` (the tag a bare sha matches), `state` and `file` (`deps.edn` or `bb.edn`) |
 | `ready[]` | `{from, to, latest, pins}`: a behind edge whose `from` library has nothing behind or unknown itself |

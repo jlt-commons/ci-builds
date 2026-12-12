@@ -39,6 +39,9 @@
     (is (= ["c"] (map :class (pins/classify g {:org "example"}))))
     (is (= ["c-accepted"]
            (map :class (pins/classify g {:org "example" :untagged #{"example/lib-c"}}))))
+    (testing "the untagged id matches whatever the case"
+      (is (= ["c-accepted"]
+             (map :class (pins/classify g {:org "example" :untagged #{"Example/LIB-C"}})))))
     (testing "a tagged library listed as untagged is still b"
       (is (= ["b"] (map :class (pins/classify (graph (edge "example/lib-a" "example/app" (pin)))
                                               {:org "example" :untagged #{"example/lib-a"}})))))))

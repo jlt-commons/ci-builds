@@ -136,6 +136,8 @@
         out (str err)]
     (is (some? (edge g "jlt-commons/a" "jlt-commons/e")))
     (is (false? (:unreadable (lib g "jlt-commons/e"))))
+    (is (true? (:bb_unreadable (lib g "jlt-commons/e"))))
+    (is (false? (:bb_unreadable (lib g "jlt-commons/a"))))
     (is (str/includes? out "bb.edn does not parse"))))
 
 (deftest an-unparseable-deps-edn-leaves-bb-edn-edges-and-flags-unreadable
@@ -247,6 +249,13 @@
               "t" {:untagged #{"o/u"}})]
       (is (= "behind" (:state (edge g2 "o/u" "o/d")))))))
 
+(deftest untagged-ids-match-case-insensitively
+  (let [g (deps/build-graph
+           (rows (repo "o" "U" :deps "{}")
+                 (repo "o" "d" :deps "{:deps {io.github.o/U {:git/sha \"6666666\"}}}"))
+           "t" {:untagged #{"o/u"}})]
+    (is (= "untagged" (:state (edge g "o/U" "o/d"))))))
+
 (deftest worst-ranks-behind-current-untagged-unknown
   (let [pins   (fn [& dep-strs] (str "{:deps {" (str/join " " dep-strs) "}}"))
         g      (deps/build-graph
@@ -336,6 +345,29 @@
            "t")]
     (is (= "behind" (:state (edge g "o/x" "o/y"))))
     (is (= "behind" (:state (edge g "o/y" "o/x"))))
+    (is (= [] (:ready g)))))
+
+(deftest a-one-sided-cycle-has-no-ready-edge
+  (let [g (deps/build-graph
+           (rows (repo "o" "x" :deps (pin-of "y" "v2.0.0" "2222222")
+                       :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                 (repo "o" "y" :deps (pin-of "x" "v1.0.0" "1111111")
+                       :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]]))
+           "t")]
+    (is (= ["o/x" "o/y"] (:cycle (lib g "o/x"))))
+    (is (= ["o/x" "o/y"] (:cycle (lib g "o/y"))))
+    (is (= "behind" (:state (edge g "o/x" "o/y"))))
+    (is (= [] (:ready g)))))
+
+(deftest no-ready-edge-from-a-library-whose-bb-edn-does-not-parse
+  (let [g (binding [*err* (java.io.StringWriter.)]
+            (deps/build-graph
+             (rows (repo "o" "a" :deps "{}" :bb "{:deps"
+                         :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                   (repo "o" "d" :deps (pin-of "a" "v1.0.0" "1111111")))
+             "t"))]
+    (is (true? (:bb_unreadable (lib g "o/a"))))
+    (is (= "behind" (:state (edge g "o/a" "o/d"))))
     (is (= [] (:ready g)))))
 
 (deftest ready-is-in-the-graph
