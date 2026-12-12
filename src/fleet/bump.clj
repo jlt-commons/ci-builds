@@ -569,19 +569,28 @@
 
 (defn- pins-change!
   "The pins lane's middle: tag bare-sha pins with yeesun, then check that no
-  taggable pin is left. Returns {:title :body}, or finishes the run early."
+  taggable pin is left and that no tagged pin shows up again. Returns
+  {:title :body}, or finishes the run early."
   [ctx _repo _lane {:keys [dir]}]
   (let [run   (fn [what args] (step what #(parse-report (run-antq! ctx dir args))))
         first-run (run "yeesun tag-bare-shas" ["--tag-bare-shas" "--upgrade"])
         tagged (filterv #(= "tagged" (:result %)) first-run)
         left   (filterv #(contains? #{"no-tag" "tags-unreadable"} (:result %)) first-run)
         check  (run "yeesun tag-bare-shas re-check" ["--tag-bare-shas"])
-        stuck  (filterv #(= "taggable" (:result %)) check)
+        pin-key (fn [e] [(:name e) (:file e) (:sha e)])
+        written (set (map pin-key tagged))
+        stuck  (filterv #(or (= "taggable" (:result %)) (contains? written (pin-key %))) check)
+        unreadable (filterv #(= "tags-unreadable" (:result %)) first-run)
         _    (when (seq stuck)
                (finish! {:outcome :skipped
                          :reason (str/join "; " (map #(str "tag not written: " (:name %) " in " (:file %))
                                                      stuck))}))
         dirty (dirty? ctx dir)
+        _    (when (and (not dirty) (empty? tagged) (seq unreadable))
+               (finish! {:outcome :skipped
+                         :reason (str "could not read tags: "
+                                     (str/join "; " (map #(str (:name %) " in " (:file %))
+                                                         unreadable)))}))
         _    (when (and (not dirty) (empty? tagged))
                (finish! {:outcome :no-change :reason nil}))
         _    (when (empty? tagged)
@@ -639,8 +648,8 @@
   ["GH_TOKEN" "WRITE_AUTH" "READ_AUTH"])
 
 (defn bump-repo!
-  "Run one repository through one lane of the bump sweep (lane :jolt or
-  :deps, default :deps): check the review rule and the lane's branch, clone,
+  "Run one repository through one lane of the bump sweep (lane :jolt, :deps
+  or :pins, default :deps): check the review rule and the lane's branch, clone,
   run antq, push the branch and open or refresh the PR. The jolt lane moves
   only the Jolt pin, and only when the canary passed the target for this
   repo; the deps lane moves everything but the Jolt pin. Returns {:repo :lane

@@ -620,7 +620,7 @@
         "the check run has no --upgrade")))
 
 (deftest pins-lane-no-change-test
-  (let [none [0 [(no-tag-entry "no-tag") (no-tag-entry "tags-unreadable")]]
+  (let [none [0 [(no-tag-entry "no-tag")]]
         [ctx calls] (pins-ctx none none "")
         res (with-out-str-result #(bump/bump-repo! ctx "ebb" :pins))]
     (is (= :no-change (:outcome res)))
@@ -635,6 +635,23 @@
     (is (= :skipped (:outcome res)))
     (is (= "tag not written: io.github.example/lib in deps.edn" (:reason res)))
     (is (nil? (find-sh calls #(some #{"commit"} %))))))
+
+(deftest pins-lane-tags-unreadable
+  (let [none [0 [(no-tag-entry "tags-unreadable")]]
+        [ctx calls] (pins-ctx none none "")
+        res (with-out-str-result #(bump/bump-repo! ctx "ebb" :pins))]
+    (is (= :skipped (:outcome res)))
+    (is (str/includes? (:reason res) "io.github.example/other in bb.edn"))
+    (is (nil? (find-sh calls #(= "push" (second %)))))))
+
+(deftest pins-lane-tagged-pin-reappears
+  (let [[ctx calls] (pins-ctx [1 [tagged-entry]]
+                              [0 [(assoc tagged-entry :tag nil :result "tags-unreadable")]]
+                              " M deps.edn\n")
+        res (with-out-str-result #(bump/bump-repo! ctx "ebb" :pins))]
+    (is (= :skipped (:outcome res)))
+    (is (str/includes? (:reason res) "tag not written: io.github.example/lib in deps.edn"))
+    (is (nil? (find-sh calls #(= "push" (second %)))))))
 
 (deftest pins-lane-dirty-without-tagged-test
   (let [none [0 [(no-tag-entry "no-tag")]]
