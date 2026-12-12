@@ -440,7 +440,7 @@ Schema 1:
 | `libraries[].blocked_by` | the ids it pins with at least one behind or unknown pin, sorted |
 | `edges[].from`, `to` | `from` is the dependency, `to` the library whose deps.edn pins it |
 | `edges[].state` | the worst state among its pins |
-| `edges[].pins[]` | one per coordinate: `dep` (the symbol), `path` (the keys to the map holding it, e.g. `["aliases","test","extra-deps"]`), `tag`, `sha`, `ref`, `resolved` (the tag a bare sha matches) and `state` |
+| `edges[].pins[]` | one per coordinate: `dep` (the symbol), `path` (the keys to the map holding it, e.g. `["aliases","test","extra-deps"]`), `tag`, `sha`, `ref`, `resolved` (the tag a bare sha matches), `state` and `file` (`deps.edn` or `bb.edn`) |
 | `ready[]` | `{from, to, latest, pins}`: a behind edge whose `from` library has nothing behind or unknown itself |
 
 To roll a release of A through the graph: for each wave in A's `waves`, and
