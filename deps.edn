@@ -23,6 +23,7 @@
                           [fleet.pins-test]
                           [fleet.publish-test]
                           [fleet.refresh-test]
+                          [fleet.ripple-test]
                           [fleet.status-test]
                           [fleet.version-test])
                :task (let [{:keys [fail error]} (t/run-tests 'fleet.automerge-test
@@ -36,6 +37,7 @@
                                                              'fleet.pins-test
                                                              'fleet.publish-test
                                                              'fleet.refresh-test
+                                                             'fleet.ripple-test
                                                              'fleet.status-test
                                                              'fleet.version-test)]
                        (when (pos? (+ fail error)) (System/exit 1)))}
@@ -63,6 +65,10 @@
          fleet:bump-repos {:doc "Print the repos to bump as a JSON array line: [--automerge] (only repos with automerge on; env: FLEET_JSON, REPOS)"
                            :requires ([fleet.cli :as cli])
                            :task (System/exit (cli/bump-repos-main *command-line-args*))}
+
+         fleet:ripple {:doc "Plan the ripple runs and print the repos whose run changed as one JSON line: --new FILE [--old FILE] [--all] (env: FLEET_JSON, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY)"
+                       :requires ([fleet.cli :as cli])
+                       :task (System/exit (cli/ripple-main *command-line-args*))}
 
          fleet:bump-trigger {:doc "Canary: whether to start the bump sweep now, as ready= and passed= lines in GITHUB_OUTPUT (env: STATUS_JSON, LATEST)"
                              :requires ([fleet.cli :as cli])

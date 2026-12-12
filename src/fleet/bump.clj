@@ -18,27 +18,31 @@
 
 ;;; ------------------------------------------------------------- config
 
-(def ^:private no-reviewers "no reviewers in fleet.json bump.<repo>")
-
 (defn- valid-reviewers? [reviewers]
   (and (vector? reviewers)
        (seq reviewers)
        (every? #(and (string? %) (not (str/blank? %))) reviewers)))
 
-(defn bump-config
-  "The bump block of a parsed fleet.json as {\"repo\" {:reviewers [..]
-  :automerge bool}}. :automerge is true only for a literal true. A repository
-  without usable reviewers (missing, not a vector, empty, or with a blank or
+(defn reviewers-config
+  "A reviewers block of a parsed fleet.json (bump or ripple) as {\"repo\"
+  {:reviewers [..] :automerge bool}}. word names the block in the error
+  message. :automerge is true only for a literal true. A repository without
+  usable reviewers (missing, not a vector, empty, or with a blank or
   non-string entry) maps to {:error ..} and never to a default reviewer. An
   absent or nil block gives {}."
-  [fleet]
+  [block word]
   (into {}
         (map (fn [[repo conf]]
                [(name repo)
                 (if (valid-reviewers? (:reviewers conf))
                   {:reviewers (:reviewers conf) :automerge (true? (:automerge conf))}
-                  {:error no-reviewers})]))
-        (:bump fleet)))
+                  {:error (str "no reviewers in fleet.json " word ".<repo>")})]))
+        block))
+
+(defn bump-config
+  "The bump block of a parsed fleet.json, see reviewers-config."
+  [fleet]
+  (reviewers-config (:bump fleet) "bump"))
 
 (defn select-repos
   "The repositories to sweep. A nil or blank request means every configured
@@ -260,18 +264,43 @@
     (str "- " name ": newer commits exist (pinned by sha, so the sweep leaves it)")
     (str "- " name ": " version " → " latest-version " (" type ", held back in Jolt mode)")))
 
+(defn- ripple-section
+  "The `### Ripple` section for a run's notes, or nil without any."
+  [notes]
+  (when (seq notes)
+    (str "### Ripple\n\n"
+         (str/join "\n"
+                   (map (fn [{:keys [from tag wave waves]}]
+                          (str "- " from " " tag " is ready: everything it pins is current."
+                               (when wave
+                                 (str " This repo is in wave " wave " of " waves " after it."))))
+                        notes)))))
+
+(defn- not-ready-section
+  "The `### Not in this ripple run` section for bump entries a focus left out, or nil."
+  [not-ready]
+  (when (seq not-ready)
+    (str "### Not in this ripple run\n\n"
+         (str/join "\n" (map (fn [{:keys [name version latest-version]}]
+                                (str "- " name ": " version " → " latest-version))
+                              not-ready)))))
+
 (defn pr-body
   "The pull request body, markdown. bumped, held, unresolved and not-rewritten
   are classified report entries (the caller drops jolt-lang/jolt from bumped
   when the pin is held, and bumped holds only entries verified as rewritten),
   pin is the pin-decision, target the Jolt version in play and jolt-partial?
-  says some Jolt pins couldn't be rewritten."
-  [{:keys [bumped held unresolved not-rewritten jolt-partial? pin target]}]
+  says some Jolt pins couldn't be rewritten. The optional notes add a Ripple
+  section after the table, and not-ready (entries a focus left out) a Not in
+  this ripple run section before Not bumped."
+  [{:keys [bumped held unresolved not-rewritten jolt-partial? pin target notes not-ready]}]
   (let [held (filter #(not= (:version %) (:latest-version %)) held)]
     (str/join
      "\n\n"
      (cond-> [opening
               (str "### Bumped\n\n" (bumped-table bumped))]
+       (seq notes)
+       (conj (ripple-section notes))
        (seq not-rewritten)
        (conj (str "### Not rewritten (update by hand)\n\n"
                   (str/join "\n" (map not-rewritten-bullet not-rewritten))))
@@ -283,6 +312,8 @@
                       (str "Jolt pin moved to " target
                            "; the fleet canary passed at that version (https://jlt-commons.github.io/fleet/)."))
                     (str "Jolt pin not moved: " (:reason pin) "."))))
+       (seq not-ready)
+       (conj (not-ready-section not-ready))
        (seq held)
        (conj (str "### Not bumped\n\n" (str/join "\n" (map not-bumped-bullet held))))
        (seq unresolved)
@@ -326,8 +357,9 @@
 (defn pins-pr-body
   "The pins lane's PR body, markdown. tagged holds the yeesun entries that got
   a :git/tag ({:name :file :sha :tag}), left the entries it couldn't tag
-  ({:name :file :sha :result}). It never carries the automerge marker."
-  [{:keys [tagged left]}]
+  ({:name :file :sha :result}). Optional notes add a Ripple section after the
+  table. It never carries the automerge marker."
+  [{:keys [tagged left notes]}]
   (str/join
    "\n\n"
    (cond-> [pins-opening
@@ -336,6 +368,8 @@
                            (map (fn [e] (str "| " (:name e) " | " (file-cell e) " | " (:sha e)
                                              " | " (:tag e) " |"))
                                 tagged)))]
+     (seq notes)
+     (conj (ripple-section notes))
      (seq left)
      (conj (str "### Left as sha only\n\n"
                 (str/join "\n"
@@ -528,8 +562,9 @@
 (defn- antq-change!
   "The jolt and deps lanes' middle: report, upgrade, re-check, verify. Returns
   {:title :body}, or finishes the run early."
-  [{:keys [status] :as ctx} repo lane {:keys [conf dir]}]
-  (let [report-args ["--jolt" "--reporter=json"]
+  [{:keys [status focus notes] :as ctx} repo lane {:keys [conf dir]}]
+  (let [focus (when (and (= :deps lane) (seq focus)) (vec focus))
+        report-args ["--jolt" "--reporter=json"]
         classified (step "antq report"
                          #(classify (parse-report (run-antq! ctx dir report-args))))
         target (jolt-target classified)
@@ -540,13 +575,18 @@
         pre    (if (= :jolt lane)
                  (filterv jolt-entry? (:bump classified))
                  (vec (remove jolt-entry? (:bump classified))))
+        not-ready (if focus (vec (remove #(contains? (set focus) (:name %)) pre)) [])
+        pre    (if focus (vec (filter #(contains? (set focus) (:name %)) pre)) pre)
+        _    (when (and focus (empty? pre))
+               (finish! {:outcome :no-change
+                         :reason (str "nothing to bump for focus " (str/join ", " focus))}))
         _    (step "antq upgrade"
                    #(parse-report
                      (run-antq! ctx dir
-                                (conj ["--jolt" "--upgrade" "--force" "--reporter=json"]
-                                      (if (= :jolt lane)
-                                        "--focus=jolt-lang/jolt"
-                                        "--exclude=jolt-lang/jolt")))))
+                                (into ["--jolt" "--upgrade" "--force" "--reporter=json"]
+                                      (cond (= :jolt lane) ["--focus=jolt-lang/jolt"]
+                                            focus          (map (fn [n] (str "--focus=" n)) focus)
+                                            :else          ["--exclude=jolt-lang/jolt"])))))
         after (step "antq re-check"
                     #(parse-report (run-antq! ctx dir report-args)))
         {:keys [bumped not-rewritten jolt-partial?]}
@@ -565,13 +605,14 @@
                              :automerge? (:automerge conf)})
               (pr-body {:bumped bumped :held (:held classified)
                         :unresolved (:unresolved classified) :not-rewritten not-rewritten
-                        :jolt-partial? false :pin nil :target nil}))}))
+                        :jolt-partial? false :pin nil :target nil
+                        :notes notes :not-ready not-ready}))}))
 
 (defn- pins-change!
   "The pins lane's middle: tag bare-sha pins with yeesun, then check that no
   taggable pin is left and that no tagged pin shows up again. Returns
   {:title :body}, or finishes the run early."
-  [ctx _repo _lane {:keys [dir]}]
+  [{:keys [notes] :as ctx} _repo _lane {:keys [dir]}]
   (let [run   (fn [what args] (step what #(parse-report (run-antq! ctx dir args))))
         first-run (run "yeesun tag-bare-shas" ["--tag-bare-shas" "--upgrade"])
         tagged (filterv #(= "tagged" (:result %)) first-run)
@@ -600,7 +641,7 @@
                (finish! {:outcome :failed
                          :reason "yeesun reported tags but changed no files"}))]
     {:title pins-title
-     :body  (pins-pr-body {:tagged tagged :left left})}))
+     :body  (pins-pr-body {:tagged tagged :left left :notes notes})}))
 
 (defn- publish!
   "Commit, print on a dry run, push, and open or refresh the lane's PR."

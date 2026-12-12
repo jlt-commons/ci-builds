@@ -8,15 +8,25 @@ name: deps
 # It runs on its own schedule rather than inside the canary: the canary is
 # about jolt, this is about the libraries, and a slow or failing GraphQL query
 # should not hold up the fleet status.
+#
+# The run also starts ripple. After publishing, it plans which ready edges
+# jolt can act on (fleet:ripple), comparing the previous deps.json with the new
+# one, and dispatches bump.yml in ripple mode for the repos whose plan changed.
 on:
   schedule:
     # Hourly at an odd minute, away from the canary's ticks and the top of
     # the hour.
     - cron: "41 * * * *"
   workflow_dispatch:
+    inputs:
+      ripple-all:
+        description: "Plan every ripple repo, not only the ones whose plan changed"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: deps
@@ -43,6 +53,12 @@ jobs:
       - run: |
           dpkg -s libyaml-0-2 >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y libyaml-0-2; }
 
+      - name: Keep the previous deps.json
+        run: |
+          set -euo pipefail
+          git fetch origin status
+          git show origin/status:deps.json > "$RUNNER_TEMP/deps-old.json" || rm -f "$RUNNER_TEMP/deps-old.json"
+
       # The workflow token reads public repositories in any organization,
       # GraphQL included, and pushes to this one. Private repositories are
       # left out of the graph anyway, since the page is public.
@@ -50,3 +66,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: jolt fleet:deps-publish "$RUNNER_TEMP/deps"
+
+      - name: Plan ripple
+        id: ripple
+        run: |
+          set -euo pipefail
+          git fetch origin status
+          git show origin/status:deps.json > "$RUNNER_TEMP/deps-new.json"
+          jolt fleet:ripple --new "$RUNNER_TEMP/deps-new.json" --old "$RUNNER_TEMP/deps-old.json" ${{ inputs.ripple-all && '--all' || '' }}
+
+      - name: Dispatch bump
+        if: steps.ripple.outputs.repos != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOS: ${{ steps.ripple.outputs.repos }}
+        run: |
+          set -euo pipefail
+          gh workflow run bump.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f repos="$REPOS" -f ripple=true -f dry-run=false
