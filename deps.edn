@@ -4,11 +4,11 @@
 ;; cheshire.core and clojure.test come bundled with jolt.
 {:paths ["src" "test" "resources"]
  :deps  {io.github.jolt-lang/http-client {:git/url "https://github.com/jolt-lang/http-client.git"
-                                          :git/sha "4763b4682002e9233822fccff74b8d295e3c3ad8"}
+                                          :git/tag "v0.1.13" :git/sha "4763b4682002e9233822fccff74b8d295e3c3ad8"}
          io.github.jolt-lang/yaml        {:git/url "https://github.com/jolt-lang/yaml.git"
                                           :git/sha "ecbeb028bd319cbcccce6de83eca8eae5fedc7f4"}
          io.github.jolt-lang/time        {:git/url "https://github.com/jolt-lang/time.git"
-                                          :git/sha "e8940a9dd19391fedc85149f74f91d6850940ada"}}
+                                          :git/tag "v0.0.20" :git/sha "e8940a9dd19391fedc85149f74f91d6850940ada"}}
 
  :tasks {test {:doc "Run every fleet.*-test namespace; exit 1 on any failure or error"
                :requires ([clojure.test :as t]
