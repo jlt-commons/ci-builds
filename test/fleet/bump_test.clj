@@ -186,7 +186,7 @@
   upgraded; default is every entry the Jolt upgrader doesn't rewrite).
   Returns [ctx calls] where calls is an atom of [:gh verb path data] /
   [:sh dir env args]. The ctx's :base-env holds the three secrets."
-  [& [{:keys [rules pulls compare report-exit porcelain dry-run? ref upgrade-exit upgrade-out after repo] canary :status
+  [& [{:keys [rules pulls compare report-exit porcelain dry-run? ref upgrade-exit upgrade-out after repo focus notes report-override] canary :status
        :or {rules ok-rules pulls [] report-exit 0 porcelain " M deps.edn\n"
             repo {:default_branch "main"}
             compare (fn [] (throw (http-error 404)))}}]]
@@ -227,8 +227,8 @@
                      :out (str "noise\n"
                                (json/generate-string
                                 (if @upgraded?
-                                  (or after (remove bump/jolt-upgradable? (report)))
-                                  (report))))}
+                                  (or after (remove bump/jolt-upgradable? (or report-override (report))))
+                                  (or report-override (report)))))}
                     :else {:exit 0 :out "" :err ""})))]
     [{:gh gh :sh sh :owner "o"
       :config {"ebb" {:reviewers ["alice" "bob"]}}
@@ -236,7 +236,8 @@
       :bot {:login "ci-bot" :id 99}
       :base-env {"PATH" "/bin" "HOME" "/h" "GH_TOKEN" "t" "WRITE_AUTH" "w" "READ_AUTH" "r"}
       :antq-cmd ["antq"] :write-env {"W" "1"} :read-env {"R" "1"}
-      :work-dir "/w" :dry-run? dry-run?}
+      :work-dir "/w" :dry-run? dry-run?
+      :focus focus :notes notes}
      calls]))
 
 (defn- sh-calls [calls] (filter #(= :sh (first %)) @calls))
@@ -284,6 +285,67 @@
     (is (some #{"--exclude=jolt-lang/jolt"} (nth upg 3)))
     (is (= "/w/ebb-deps" (nth push 1)))
     (is (some #{"https://github.com/o/ebb"} (nth (find-sh calls #(= "clone" (second %))) 3)))))
+
+;;; ------------------------------------------------------- ripple (P3)
+
+(def ^:private time-note {:from "jolt-lang/time" :tag "v0.0.21" :wave 1 :waves 2})
+
+(defn- opened-body [calls]
+  (:body (nth (first (filter #(and (= :post (second %)) (str/ends-with? (nth % 2) "/pulls")) @calls)) 3)))
+
+(deftest bump-repo-focus-limits-the-upgrade-test
+  (let [[_ calls] (run-bump {:focus ["jolt-lang/nrepl"]})
+        upg (find-sh calls #(some #{"--upgrade"} %))]
+    (is (= ["antq" "--jolt" "--upgrade" "--force" "--reporter=json" "--focus=jolt-lang/nrepl"] (nth upg 3)))
+    (is (not (some #{"--exclude=jolt-lang/jolt"} (nth upg 3))))))
+
+(deftest bump-repo-no-focus-unchanged-test
+  (let [[_ calls] (run-bump {:focus []})
+        upg (find-sh calls #(some #{"--upgrade"} %))]
+    (is (= ["antq" "--jolt" "--upgrade" "--force" "--reporter=json" "--exclude=jolt-lang/jolt"] (nth upg 3)))))
+
+(deftest pr-body-ripple-section-test
+  (let [c (bump/classify (report))
+        in {:bumped (:bump c) :held [] :unresolved [] :not-rewritten []
+            :jolt-partial? false :pin nil :target nil}
+        body (bump/pr-body (assoc in :notes [time-note]))]
+    (is (str/includes? body "### Ripple\n\n- jolt-lang/time v0.0.21 is ready: everything it pins is current. This repo is in wave 1 of 2 after it."))
+    (is (< (str/index-of body "### Bumped") (str/index-of body "### Ripple")))
+    (is (str/includes? (bump/pr-body (assoc in :notes [(assoc time-note :wave nil)]))
+                       "\n\n- jolt-lang/time v0.0.21 is ready: everything it pins is current.\n\n"))))
+
+(deftest pr-body-without-notes-unchanged-test
+  (let [c (bump/classify (report))
+        in {:bumped (:bump c) :held (:held c) :unresolved (:unresolved c) :not-rewritten []
+            :jolt-partial? false :pin nil :target nil}]
+    (is (= (bump/pr-body in) (bump/pr-body (assoc in :notes nil :not-ready nil))))
+    (is (= (bump/pr-body in) (bump/pr-body (assoc in :notes [] :not-ready []))))
+    (is (not (str/includes? (bump/pr-body in) "### Ripple")))
+    (let [p {:tagged [{:name "a/b" :file "deps.edn" :sha "abc" :tag "v1"}] :left []}]
+      (is (= (bump/pins-pr-body p) (bump/pins-pr-body (assoc p :notes nil)))))))
+
+(deftest pins-pr-body-ripple-section-test
+  (let [body (bump/pins-pr-body {:tagged [{:name "a/b" :file "deps.edn" :sha "abc" :tag "v1"}]
+                                 :left [] :notes [time-note]})]
+    (is (str/includes? body "### Ripple\n\n- jolt-lang/time v0.0.21 is ready: everything it pins is current. This repo is in wave 1 of 2 after it."))
+    (is (< (str/index-of body "a/b") (str/index-of body "### Ripple")))))
+
+(deftest pr-body-not-ready-yet-test
+  (let [time-entry (assoc (first (filter #(= "jolt-lang/nrepl" (:name %)) (report)))
+                          :name "jolt-lang/time" :version "v0.0.20" :latest-version "v0.0.21")
+        rep (conj (vec (report)) time-entry)
+        opts {:report-override rep :notes [time-note]
+              :after (remove #(= "jolt-lang/time" (:name %)) rep)}
+        [_ calls] (run-bump (assoc opts :focus ["jolt-lang/time"]))
+        body (opened-body calls)
+        upg (find-sh calls #(some #{"--upgrade"} %))]
+    (is (some #{"--focus=jolt-lang/time"} (nth upg 3)))
+    (is (str/includes? body "### Not ready yet\n\n- jolt-lang/nrepl: v0.4.5 → v0.4.6"))
+    (is (str/includes? body "| jolt-lang/time |"))
+    (is (< (str/index-of body "### Ripple") (str/index-of body "### Not ready yet")))
+    (is (not (str/includes? body "| jolt-lang/nrepl |")))
+    (is (not (str/includes? (opened-body (second (run-bump {:report-override rep :after (remove #(#{"jolt-lang/time" "jolt-lang/nrepl"} (:name %)) rep)})))
+                            "### Not ready yet")))))
 
 (deftest bump-repo-no-ruleset-test
   (let [[res calls] (run-bump {:rules []})]
