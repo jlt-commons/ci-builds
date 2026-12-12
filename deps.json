@@ -67,12 +67,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.0",
-      "sha" : "4fba1ddb069be798adc1ef0c028e6e21a21ec9f3",
-      "state" : "behind",
-      "tag" : null
+      "resolved" : "v0.1.1",
+      "sha" : "2c96fb195897701e262e5ebce734162b0c8388be",
+      "state" : "current",
+      "tag" : "v0.1.1"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter"
   }, {
     "dep" : "io.github.jlt-commons/glitter-core",
@@ -82,12 +82,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.0",
-      "sha" : "4fba1ddb069be798adc1ef0c028e6e21a21ec9f3",
-      "state" : "behind",
-      "tag" : null
+      "resolved" : "v0.1.1",
+      "sha" : "2c96fb195897701e262e5ebce734162b0c8388be",
+      "state" : "current",
+      "tag" : "v0.1.1"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter-uikit"
   }, {
     "dep" : "io.github.jlt-commons/glitter-core",
@@ -265,7 +265,7 @@
       "resolved" : "v0.1.0",
       "sha" : "18363987bed79f3ec98aaaf6c274cb01dfff88e7",
       "state" : "current",
-      "tag" : null
+      "tag" : "v0.1.0"
     } ],
     "state" : "current",
     "to" : "jlt-commons/glitter"
@@ -295,7 +295,7 @@
       "resolved" : "v0.1.0",
       "sha" : "18363987bed79f3ec98aaaf6c274cb01dfff88e7",
       "state" : "current",
-      "tag" : null
+      "tag" : "v0.1.0"
     } ],
     "state" : "current",
     "to" : "jlt-commons/glitter-uikit"
@@ -919,12 +919,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.2",
-      "sha" : "ec6747e55583118d881faf4ab41e68d7e587ce4c",
-      "state" : "behind",
-      "tag" : "v0.0.2"
+      "resolved" : "v0.0.3",
+      "sha" : "35b73131991336d6d008078016f2f87497fa713d",
+      "state" : "current",
+      "tag" : "v0.0.3"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter-uikit"
   }, {
     "dep" : "org.clojure/tools.logging",
@@ -1216,12 +1216,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.20",
-      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
-      "state" : "behind",
-      "tag" : "v0.0.20"
+      "resolved" : "v0.0.21",
+      "sha" : "f5f94685c510076594c17f39b8c51d652b0837d8",
+      "state" : "current",
+      "tag" : "v0.0.21"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter"
   }, {
     "dep" : "io.github.jolt-lang/time",
@@ -1449,7 +1449,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-12T12:43:19Z",
+  "generated_at" : "2026-12-12T13:56:03Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1740,15 +1740,15 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/glitter-core", "jolt-lang/time" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/glitter.git",
     "has_deps" : true,
     "id" : "jlt-commons/glitter",
     "latest" : {
-      "sha" : "2e76dedb9596a1c1cf7739c2b6516a9daba1fa73",
-      "tag" : null
+      "sha" : "91d5c4144885ec7a9417a198f779cc5ea96823f5",
+      "tag" : "v0.1.0"
     },
     "name" : "glitter",
     "org" : "jlt-commons",
@@ -1794,15 +1794,15 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/glitter-core", "jolt-lang/logging" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/glitter-uikit.git",
     "has_deps" : true,
     "id" : "jlt-commons/glitter-uikit",
     "latest" : {
-      "sha" : "077add44d07a081523a32bb053b539ba44407e18",
-      "tag" : null
+      "sha" : "5300f1ae7963d9f6fb142ed1a9b3ed4f454a2863",
+      "tag" : "v0.1.0"
     },
     "name" : "glitter-uikit",
     "org" : "jlt-commons",
@@ -3072,22 +3072,22 @@
     } ],
     "to" : "jlt-commons/upbge-jolt"
   }, {
-    "from" : "jlt-commons/glitter-core",
+    "from" : "jlt-commons/glitter",
     "latest" : {
-      "sha" : "2c96fb195897701e262e5ebce734162b0c8388be",
-      "tag" : "v0.1.1"
+      "sha" : "91d5c4144885ec7a9417a198f779cc5ea96823f5",
+      "tag" : "v0.1.0"
     },
     "pins" : [ {
-      "dep" : "io.github.jlt-commons/glitter-core",
+      "dep" : "io.github.jlt-commons/glitter",
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.0",
-      "sha" : "4fba1ddb069be798adc1ef0c028e6e21a21ec9f3",
+      "resolved" : null,
+      "sha" : "482642fd3c9671b05f0ffaa2ef47420b1a92553b",
       "state" : "behind",
       "tag" : null
     } ],
-    "to" : "jlt-commons/glitter"
+    "to" : "jlt-commons/glitter-gl"
   }, {
     "from" : "jlt-commons/glitter-core",
     "latest" : {
@@ -3104,20 +3104,20 @@
       "state" : "behind",
       "tag" : null
     } ],
-    "to" : "jlt-commons/glitter-uikit"
+    "to" : "jlt-commons/uikit-demo"
   }, {
-    "from" : "jlt-commons/glitter-core",
+    "from" : "jlt-commons/glitter-uikit",
     "latest" : {
-      "sha" : "2c96fb195897701e262e5ebce734162b0c8388be",
-      "tag" : "v0.1.1"
+      "sha" : "5300f1ae7963d9f6fb142ed1a9b3ed4f454a2863",
+      "tag" : "v0.1.0"
     },
     "pins" : [ {
-      "dep" : "io.github.jlt-commons/glitter-core",
+      "dep" : "io.github.jlt-commons/glitter-uikit",
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.0",
-      "sha" : "4fba1ddb069be798adc1ef0c028e6e21a21ec9f3",
+      "resolved" : null,
+      "sha" : "b7de95227b67d74d9af83fd70d7a0e3272ce403e",
       "state" : "behind",
       "tag" : null
     } ],
@@ -3379,23 +3379,6 @@
     } ],
     "to" : "jlt-commons/aws-api-jolt"
   }, {
-    "from" : "jolt-lang/logging",
-    "latest" : {
-      "sha" : "35b73131991336d6d008078016f2f87497fa713d",
-      "tag" : "v0.0.3"
-    },
-    "pins" : [ {
-      "dep" : "org.clojure/tools.logging",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.0.2",
-      "sha" : "ec6747e55583118d881faf4ab41e68d7e587ce4c",
-      "state" : "behind",
-      "tag" : "v0.0.2"
-    } ],
-    "to" : "jlt-commons/glitter-uikit"
-  }, {
     "from" : "jolt-lang/nrepl",
     "latest" : {
       "sha" : "29c92b7a30824230cb7930064a50a4fb89490db7",
@@ -3523,23 +3506,6 @@
       "tag" : "v0.0.20"
     } ],
     "to" : "jlt-commons/dodeca"
-  }, {
-    "from" : "jolt-lang/time",
-    "latest" : {
-      "sha" : "f5f94685c510076594c17f39b8c51d652b0837d8",
-      "tag" : "v0.0.21"
-    },
-    "pins" : [ {
-      "dep" : "io.github.jolt-lang/time",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.0.20",
-      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
-      "state" : "behind",
-      "tag" : "v0.0.20"
-    } ],
-    "to" : "jlt-commons/glitter"
   }, {
     "from" : "jolt-lang/time",
     "latest" : {
