@@ -18,27 +18,31 @@
 
 ;;; ------------------------------------------------------------- config
 
-(def ^:private no-reviewers "no reviewers in fleet.json bump.<repo>")
-
 (defn- valid-reviewers? [reviewers]
   (and (vector? reviewers)
        (seq reviewers)
        (every? #(and (string? %) (not (str/blank? %))) reviewers)))
 
-(defn bump-config
-  "The bump block of a parsed fleet.json as {\"repo\" {:reviewers [..]
-  :automerge bool}}. :automerge is true only for a literal true. A repository
-  without usable reviewers (missing, not a vector, empty, or with a blank or
+(defn reviewers-config
+  "A reviewers block of a parsed fleet.json (bump or ripple) as {\"repo\"
+  {:reviewers [..] :automerge bool}}. word names the block in the error
+  message. :automerge is true only for a literal true. A repository without
+  usable reviewers (missing, not a vector, empty, or with a blank or
   non-string entry) maps to {:error ..} and never to a default reviewer. An
   absent or nil block gives {}."
-  [fleet]
+  [block word]
   (into {}
         (map (fn [[repo conf]]
                [(name repo)
                 (if (valid-reviewers? (:reviewers conf))
                   {:reviewers (:reviewers conf) :automerge (true? (:automerge conf))}
-                  {:error no-reviewers})]))
-        (:bump fleet)))
+                  {:error (str "no reviewers in fleet.json " word ".<repo>")})]))
+        block))
+
+(defn bump-config
+  "The bump block of a parsed fleet.json, see reviewers-config."
+  [fleet]
+  (reviewers-config (:bump fleet) "bump"))
 
 (defn select-repos
   "The repositories to sweep. A nil or blank request means every configured

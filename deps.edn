@@ -23,6 +23,7 @@
                           [fleet.pins-test]
                           [fleet.publish-test]
                           [fleet.refresh-test]
+                          [fleet.ripple-test]
                           [fleet.status-test]
                           [fleet.version-test])
                :task (let [{:keys [fail error]} (t/run-tests 'fleet.automerge-test
@@ -36,6 +37,7 @@
                                                              'fleet.pins-test
                                                              'fleet.publish-test
                                                              'fleet.refresh-test
+                                                             'fleet.ripple-test
                                                              'fleet.status-test
                                                              'fleet.version-test)]
                        (when (pos? (+ fail error)) (System/exit 1)))}
