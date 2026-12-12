@@ -565,6 +565,8 @@
       (is (= 2 rc))
       (is (empty? calls))
       (is (str/includes? err "bump: unknown lane bogus")))
-    (let [[rc calls] (lanes "jolt,,deps")]
+    (let [[rc calls err] (lanes "jolt,,deps")]
       (is (= 2 rc))
-      (is (empty? calls)))))
+      (is (empty? calls))
+      (is (str/includes? err "bump: empty lane name in LANES"))
+      (is (not (str/includes? err "bump: unknown lane "))))))

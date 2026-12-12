@@ -440,9 +440,10 @@
     {:lanes [:jolt :deps]}
     (let [names (mapv str/trim (str/split value #"," -1))
           bad   (first (remove #{"jolt" "deps" "pins"} names))]
-      (if bad
-        {:error (str "bump: unknown lane " bad)}
-        {:lanes (mapv keyword (distinct names))}))))
+      (cond
+        (= "" bad) {:error "bump: empty lane name in LANES"}
+        bad        {:error (str "bump: unknown lane " bad)}
+        :else      {:lanes (mapv keyword (distinct names))}))))
 
 (defn- git-env
   "Environment for git that sends each header in headers to github.com over
@@ -483,38 +484,39 @@
   RUNNER_TEMP (work dir), LANES (comma list of jolt, deps, pins)."
   ([args] (bump-main args (into {} (System/getenv)) {}))
   ([args env deps]
-   (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA"
-                                "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"])]
-     (do (err (str "bump: " v " is required")) (usage-error bump-usage nil))
-     (cond
-       (not (re-matches #"[0-9a-f]{7,40}" (get env "YEESUN_SHA")))
-       (do (err "bump: YEESUN_SHA must be 7 to 40 lowercase hex digits")
-           (usage-error bump-usage nil))
+   (let [parsed (parse-lanes (get env "LANES"))]
+     (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA"
+                                  "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"])]
+       (do (err (str "bump: " v " is required")) (usage-error bump-usage nil))
+       (cond
+         (not (re-matches #"[0-9a-f]{7,40}" (get env "YEESUN_SHA")))
+         (do (err "bump: YEESUN_SHA must be 7 to 40 lowercase hex digits")
+             (usage-error bump-usage nil))
 
-       (not= 1 (count args))
-       (usage-error bump-usage nil)
+         (not= 1 (count args))
+         (usage-error bump-usage nil)
 
-       (:error (parse-lanes (get env "LANES")))
-       (do (err (:error (parse-lanes (get env "LANES")))) 2)
+         (:error parsed)
+         (do (err (:error parsed)) 2)
 
-       :else
-       (guarded "bump"
-                #(let [repo   (first args)
-                       lanes  (:lanes (parse-lanes (get env "LANES")))
-                       config (bump/bump-config (load-fleet env))]
-                   (if-not (contains? config repo)
-                     (do (err (str "bump: unknown repo " repo)) 2)
-                     (let [out *out*
-                           ctx (bump-ctx env deps config)
-                           ;; A dry run prints the diff and PR body; keep them
-                           ;; off stdout so it holds only the JSON lines.
-                           results (binding [*out* *err*]
-                                     (mapv #(bump/bump-repo! ctx repo %) lanes))]
-                       (doseq [res results]
-                         (when (= :skipped (:outcome res))
-                           (err (str "::warning::bump " repo " (" (name (:lane res)) "): " (:reason res))))
-                         (binding [*out* out] (println (json/generate-string res))))
-                       (if (some #(= :failed (:outcome %)) results) 1 0)))))))))
+         :else
+         (guarded "bump"
+                  #(let [repo   (first args)
+                         lanes  (:lanes parsed)
+                         config (bump/bump-config (load-fleet env))]
+                     (if-not (contains? config repo)
+                       (do (err (str "bump: unknown repo " repo)) 2)
+                       (let [out *out*
+                             ctx (bump-ctx env deps config)
+                             ;; A dry run prints the diff and PR body; keep them
+                             ;; off stdout so it holds only the JSON lines.
+                             results (binding [*out* *err*]
+                                       (mapv #(bump/bump-repo! ctx repo %) lanes))]
+                         (doseq [res results]
+                           (when (= :skipped (:outcome res))
+                             (err (str "::warning::bump " repo " (" (name (:lane res)) "): " (:reason res))))
+                           (binding [*out* out] (println (json/generate-string res))))
+                         (if (some #(= :failed (:outcome %)) results) 1 0))))))))))
 
 (def ^:private automerge-usage
   "automerge <repo>   (env: GH_TOKEN BOT_LOGIN STATUS_JSON [OWNER FLEET_JSON DRY_RUN])")

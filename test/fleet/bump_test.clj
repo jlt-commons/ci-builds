@@ -643,10 +643,18 @@
     (is (= :failed (:outcome res)))
     (is (= "yeesun changed files but reported nothing tagged" (:reason res)))))
 
+(deftest pins-lane-tagged-but-clean
+  (let [[ctx calls] (pins-ctx [0 [tagged-entry]] [0 []] "")
+        res (with-out-str-result #(bump/bump-repo! ctx "ebb" :pins))]
+    (is (= :failed (:outcome res)))
+    (is (= "yeesun reported tags but changed no files" (:reason res)))
+    (is (nil? (find-sh calls #(= "push" (second %)))))))
+
 (deftest pins-pr-body-test
   (let [body (bump/pins-pr-body {:tagged [tagged-entry] :left [(no-tag-entry "tags-unreadable")]})]
     (is (str/starts-with? body "Opened by the ci-builds bump sweep (pins lane). It adds :git/tag to git deps pinned by sha alone."))
     (is (str/includes? body "| io.github.example/lib | deps.edn | abc1234 | v1.0.0 |"))
     (is (str/includes? body "### Left as sha only"))
     (is (str/includes? body "antq/pins"))
+    (is (str/includes? body "The sweep never merges this PR."))
     (is (not (str/includes? body "—")))))

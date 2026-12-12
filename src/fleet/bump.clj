@@ -586,7 +586,10 @@
                (finish! {:outcome :no-change :reason nil}))
         _    (when (empty? tagged)
                (finish! {:outcome :failed
-                         :reason "yeesun changed files but reported nothing tagged"}))]
+                         :reason "yeesun changed files but reported nothing tagged"}))
+        _    (when (not dirty)
+               (finish! {:outcome :failed
+                         :reason "yeesun reported tags but changed no files"}))]
     {:title pins-title
      :body  (pins-pr-body {:tagged tagged :left left})}))
 
