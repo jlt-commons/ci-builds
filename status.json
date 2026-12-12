@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/48842495226",
-  "generated_at" : "2026-12-11T18:00:56Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/48957708795",
+  "generated_at" : "2026-12-12T09:27:27Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.34"
@@ -431,6 +431,9 @@
     "reason" : "no ci.yml"
   }, {
     "name" : "minisign-jolt",
+    "reason" : "no ci.yml"
+  }, {
+    "name" : "is-jolt-fast-yet",
     "reason" : "no ci.yml"
   } ]
 }
