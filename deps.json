@@ -67,12 +67,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : null,
+      "resolved" : "v0.1.0",
       "sha" : "4fba1ddb069be798adc1ef0c028e6e21a21ec9f3",
-      "state" : "behind",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter"
   }, {
     "dep" : "io.github.jlt-commons/glitter-core",
@@ -82,12 +82,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : null,
+      "resolved" : "v0.1.0",
       "sha" : "4fba1ddb069be798adc1ef0c028e6e21a21ec9f3",
-      "state" : "behind",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter-uikit"
   }, {
     "dep" : "io.github.jlt-commons/glitter-core",
@@ -97,12 +97,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : null,
+      "resolved" : "v0.1.0",
       "sha" : "4fba1ddb069be798adc1ef0c028e6e21a21ec9f3",
-      "state" : "behind",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/uikit-demo"
   }, {
     "dep" : "io.github.jlt-commons/glitter-uikit",
@@ -142,7 +142,7 @@
       "file" : "deps.edn",
       "path" : [ "aliases", "hooks", "extra-deps" ],
       "ref" : null,
-      "resolved" : null,
+      "resolved" : "v0.1.0",
       "sha" : "779b38b712c7c1120ced168fbacc138058ad145b",
       "state" : "current",
       "tag" : null
@@ -262,12 +262,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : null,
+      "resolved" : "v0.1.0",
       "sha" : "18363987bed79f3ec98aaaf6c274cb01dfff88e7",
-      "state" : "behind",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter"
   }, {
     "dep" : "io.github.jlt-commons/nexus-jolt",
@@ -277,12 +277,12 @@
       "file" : "deps.edn",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : null,
+      "resolved" : "v0.1.0",
       "sha" : "18363987bed79f3ec98aaaf6c274cb01dfff88e7",
-      "state" : "behind",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter-core"
   }, {
     "dep" : "io.github.jlt-commons/nexus-jolt",
@@ -292,12 +292,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : null,
+      "resolved" : "v0.1.0",
       "sha" : "18363987bed79f3ec98aaaf6c274cb01dfff88e7",
-      "state" : "behind",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/glitter-uikit"
   }, {
     "dep" : "io.github.jlt-commons/writ",
@@ -1449,7 +1449,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-12T12:29:32Z",
+  "generated_at" : "2026-12-12T12:40:10Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1740,7 +1740,7 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/glitter-core", "jlt-commons/nexus-jolt", "jolt-lang/time" ],
+    "blocked_by" : [ "jolt-lang/time" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/glitter.git",
@@ -1758,15 +1758,15 @@
     "waves" : [ [ "jlt-commons/glitter-gl" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/nexus-jolt", "jolt-lang/time" ],
+    "blocked_by" : [ "jolt-lang/time" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/glitter-core.git",
     "has_deps" : true,
     "id" : "jlt-commons/glitter-core",
     "latest" : {
-      "sha" : "d8bef43f44b060c964b778f94ac025cd198399b4",
-      "tag" : null
+      "sha" : "4fba1ddb069be798adc1ef0c028e6e21a21ec9f3",
+      "tag" : "v0.1.0"
     },
     "name" : "glitter-core",
     "org" : "jlt-commons",
@@ -1794,7 +1794,7 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/glitter-core", "jlt-commons/nexus-jolt", "jolt-lang/logging" ],
+    "blocked_by" : [ "jolt-lang/logging" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/glitter-uikit.git",
@@ -1910,7 +1910,7 @@
     "id" : "jlt-commons/jolt-claude-plugin",
     "latest" : {
       "sha" : "779b38b712c7c1120ced168fbacc138058ad145b",
-      "tag" : null
+      "tag" : "v0.1.0"
     },
     "name" : "jolt-claude-plugin",
     "org" : "jlt-commons",
@@ -2125,8 +2125,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/nexus-jolt",
     "latest" : {
-      "sha" : "095dd32196e207e9bad1cba9b1d6cf1a9b480d97",
-      "tag" : null
+      "sha" : "18363987bed79f3ec98aaaf6c274cb01dfff88e7",
+      "tag" : "v0.1.0"
     },
     "name" : "nexus-jolt",
     "org" : "jlt-commons",
@@ -2334,7 +2334,7 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/glitter-core", "jlt-commons/glitter-uikit", "jolt-lang/time" ],
+    "blocked_by" : [ "jlt-commons/glitter-uikit", "jolt-lang/time" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/uikit-demo.git",
