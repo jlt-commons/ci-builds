@@ -20,6 +20,7 @@
                           [fleet.deps-test]
                           [fleet.fanout-test]
                           [fleet.github-test]
+                          [fleet.pins-test]
                           [fleet.publish-test]
                           [fleet.refresh-test]
                           [fleet.status-test]
@@ -32,6 +33,7 @@
                                                              'fleet.deps-test
                                                              'fleet.fanout-test
                                                              'fleet.github-test
+                                                             'fleet.pins-test
                                                              'fleet.publish-test
                                                              'fleet.refresh-test
                                                              'fleet.status-test
@@ -53,6 +55,10 @@
          fleet:deps-publish {:doc "Collect the dependency graph and commit deps.json to origin's status branch: <out-dir> (env: GH_TOKEN)"
                              :requires ([fleet.cli :as cli])
                              :task (System/exit (cli/deps-publish-main *command-line-args*))}
+
+         fleet:pins {:doc "Classify every bare-sha git pin in a deps.json as a, b, c or c-accepted: --in FILE [--org ORG | --all] (env: FLEET_JSON)"
+                     :requires ([fleet.cli :as cli])
+                     :task (System/exit (cli/pins-main *command-line-args*))}
 
          fleet:bump-repos {:doc "Print the repos to bump as a JSON array line: [--automerge] (only repos with automerge on; env: FLEET_JSON, REPOS)"
                            :requires ([fleet.cli :as cli])
