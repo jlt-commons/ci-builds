@@ -212,10 +212,28 @@ and git deps pinned by tag and sha in `deps.edn` and `bb.edn`. Git deps pinned
 by sha alone, Maven deps and action refs are listed under "Not bumped" and left
 alone.
 
-Run by hand from the Actions tab, `bump` takes two inputs: `repos`, where blank
-means every opted-in project, and `dry-run`, which defaults to true. A hand run
-therefore changes nothing until `dry-run` is unticked. Scheduled runs always
-write.
+Run by hand from the Actions tab, `bump` takes three inputs: `repos`, where blank
+means every opted-in project, `dry-run`, which defaults to true, and `lanes`,
+a comma list of `jolt`, `deps` and `pins` that defaults to `jolt,deps`. A hand
+run therefore changes nothing until `dry-run` is unticked. Scheduled runs always
+write, and always run the default lanes.
+
+#### The pins lane
+
+The third lane, `pins`, is off by default. It runs only when a hand run sets
+`lanes=pins` (or `lanes=jolt,deps,pins`), and the schedule never starts it.
+It opens "Pin git deps by tag" from `antq/pins`. The change adds `:git/tag` to
+git deps in `deps.edn` and `bb.edn` that pin a sha alone, so each pin keeps its
+sha and no dependency moves. It is the same data `fleet:pins` reports under
+"Bare-sha pins" below, and it covers the pins that command calls class a.
+
+The sweep never merges this pull request. If someone pushes to `antq/pins`
+(Update branch counts), the sweep stops refreshing it, and if the pull request
+is closed without merging the repo's pins lane stays off until the branch is
+deleted. The run is skipped, with a reason, when a pin that yeesun could have
+tagged still has no tag after the rewrite. The lane needs a yeesun that
+understands `--tag-bare-shas`, so `YEESUN_SHA` has to move to a release with
+that flag (jlt-commons/yeesun#5) before the first run.
 
 The write token comes from the jlt-commons-ci App and is scoped to the one
 project being swept. A second, read-only token fetches dependencies. yeesun
@@ -250,8 +268,9 @@ yeesun, merge the change in jlt-commons/yeesun, set `YEESUN_SHA` to the merge
 commit, and dry-run one project before merging that.
 
 Locally, `jolt fleet:bump-repos` prints the repos to sweep (env `FLEET_JSON`,
-`REPOS`), `jolt fleet:bump <repo>` runs one and prints a JSON line per branch,
-and `jolt fleet:bump-trigger`
+`REPOS`), `jolt fleet:bump <repo>` runs one and prints a JSON line per branch
+(env `LANES`, a comma list of `jolt`, `deps` and `pins`, default `jolt,deps`;
+a blank name or an unknown lane is a usage error), and `jolt fleet:bump-trigger`
 says whether the canary would start the sweep (env `STATUS_JSON`, `LATEST`).
 `jolt tasks` lists the
 environment each one reads.
@@ -353,6 +372,40 @@ cannot be ordered and are listed separately.
 ```
 GH_TOKEN=$(gh auth token) jolt fleet:deps --out deps.json
 ```
+
+### Bare-sha pins
+
+A pin is bare when it has a `:git/sha` and neither a `:git/tag` nor a
+`:git/ref`. `fleet:pins` reads a `deps.json` and sorts every bare pin into one
+of four classes:
+
+| class | meaning |
+|---|---|
+| a | the sha is the commit of a tag, so the tag can be added (the row's `tag`) |
+| b | the library has tags, but the sha sits between releases |
+| c | the library has no tags |
+| c-accepted | like c, and `fleet.json` lists the library under `untagged` |
+
+```
+jolt fleet:pins --in deps.json
+```
+
+It prints a JSON array on stdout, one object per pin with `dependent`,
+`library`, `dep`, `path`, `sha`, `class` and `tag` (null unless the class is a),
+sorted by dependent, library and path. By default it keeps the dependents under
+`jlt-commons`. `--org ORG` picks another organization and `--all` keeps every
+dependent, and the two can't be combined. The library list comes from `FLEET_JSON`
+(default `fleet.json`). The exit code is 0 on success, 2 for bad arguments and 1
+when a file can't be read.
+
+A library that will never have releases goes under `untagged` in `fleet.json`,
+as a map from `org/name` to the reason:
+
+```json
+"untagged": {"jlt-commons/example": "tracks main, never released"}
+```
+
+Its pins then report as `c-accepted` instead of `c`. If `untagged` is present but isn't an object, `fleet:pins` fails.
 
 ### deps.json
 
