@@ -66,6 +66,10 @@
                            :requires ([fleet.cli :as cli])
                            :task (System/exit (cli/bump-repos-main *command-line-args*))}
 
+         fleet:ripple {:doc "Plan the ripple runs and print the repos whose run changed as one JSON line: --new FILE [--old FILE] [--all] (env: FLEET_JSON, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY)"
+                       :requires ([fleet.cli :as cli])
+                       :task (System/exit (cli/ripple-main *command-line-args*))}
+
          fleet:bump-trigger {:doc "Canary: whether to start the bump sweep now, as ready= and passed= lines in GITHUB_OUTPUT (env: STATUS_JSON, LATEST)"
                              :requires ([fleet.cli :as cli])
                              :task (System/exit (cli/bump-trigger-main *command-line-args*))}

@@ -616,3 +616,137 @@
       (is (empty? calls))
       (is (str/includes? err "bump: empty lane name in LANES"))
       (is (not (str/includes? err "bump: unknown lane "))))))
+
+;;; ------------------------------------------------------------------ ripple
+
+(defn- rpin [& {:as m}]
+  (merge {:dep "io.github.jolt-lang/time" :path ["deps"] :tag "v0.0.20"
+          :sha "e8" :ref nil :resolved "v0.0.20" :state "behind" :file "deps.edn"}
+         m))
+
+(defn- redge [to & [pins]]
+  {:from "jolt-lang/time" :to to :latest {:tag "v0.0.21" :sha "ff"}
+   :pins (or pins [(rpin)])})
+
+(defn- rgraph [& edges]
+  {:schema 1 :libraries [{:id "jolt-lang/time" :waves [(mapv :to edges)]}]
+   :edges (vec edges) :ready (vec edges)})
+
+(defn- ripple-fleet-file []
+  (write! (tmp-dir) "fleet.json"
+          (cheshire.core/generate-string
+           {:projects []
+            :bump   {"a" {:reviewers ["alice"]}}
+            :ripple {"b" {:reviewers ["bob"]} "docs-engine" {:reviewers ["dee"]}}})))
+
+(defn- ripple-run
+  "Run ripple-main on old/new graphs (nil old means a missing file, :none no
+  --old at all); {:rc :out :err :github-output :summary}."
+  [old new & {:keys [all? env]}]
+  (let [d  (tmp-dir)
+        nf (write! d "new.json" (cheshire.core/generate-string new))
+        of (cond (= :none old) nil
+                 (nil? old) (str d "/missing.json")
+                 :else (write! d "old.json" (cheshire.core/generate-string old)))
+        go (str d "/out.txt")
+        sm (str d "/summary.md")
+        args (cond-> ["--new" nf] of (into ["--old" of]) all? (conj "--all"))
+        r  (run #(cli/ripple-main args (merge {"FLEET_JSON" (ripple-fleet-file)
+                                               "GITHUB_OUTPUT" go "GITHUB_STEP_SUMMARY" sm}
+                                              env) {}))]
+    (assoc r :github-output (when (fs/exists? go) (slurp go))
+           :summary (when (fs/exists? sm) (slurp sm)))))
+
+(deftest ripple-main-prints-changed-repos-test
+  (let [old (rgraph (redge "jlt-commons/b"))
+        new (rgraph (redge "jlt-commons/b") (redge "jlt-commons/docs-engine"))
+        r   (ripple-run old new)
+        out (cheshire.core/parse-string (str/trim (:out r)))]
+    (is (= 0 (:rc r)))
+    (is (= 1 (count (str/split-lines (str/trim (:out r))))))
+    (is (= ["docs-engine"] (get out "repos")))
+    (is (= ["b" "docs-engine"] (mapv #(get % "repo") (get out "runs"))))
+    (is (= "deps" (get (first (get out "runs")) "lane")))
+    (is (= [] (get out "skipped")))
+    (is (= "repos=docs-engine\n" (:github-output r)))
+    (is (str/includes? (:summary r) "docs-engine"))))
+
+(deftest ripple-main-unchanged-test
+  (let [g (rgraph (redge "jlt-commons/b"))
+        r (ripple-run g g)]
+    (is (= 0 (:rc r)))
+    (is (= [] (get (cheshire.core/parse-string (str/trim (:out r))) "repos")))
+    (is (= "repos=\n" (:github-output r)))))
+
+(deftest ripple-main-missing-old-test
+  (let [g (rgraph (redge "jlt-commons/b") (redge "jlt-commons/docs-engine"))]
+    (doseq [old [nil :none]]
+      (let [r (ripple-run old g)]
+        (is (= 0 (:rc r)))
+        (is (= ["b" "docs-engine"] (get (cheshire.core/parse-string (str/trim (:out r))) "repos")))
+        (is (str/includes? (:err r) "ripple: no previous deps.json, planning every repo"))))))
+
+(deftest ripple-main-all-test
+  (let [g (rgraph (redge "jlt-commons/b") (redge "jlt-commons/docs-engine"))
+        r (ripple-run g g :all? true)]
+    (is (= 0 (:rc r)))
+    (is (= ["b" "docs-engine"] (get (cheshire.core/parse-string (str/trim (:out r))) "repos")))))
+
+(deftest ripple-main-without-github-env-prints-only-json-test
+  (let [d (tmp-dir)
+        nf (write! d "new.json" (cheshire.core/generate-string (rgraph (redge "jlt-commons/b"))))
+        r (run #(cli/ripple-main ["--new" nf "--all"] {"FLEET_JSON" (ripple-fleet-file)} {}))]
+    (is (= 0 (:rc r)))
+    (is (= 1 (count (str/split-lines (str/trim (:out r))))))))
+
+(deftest ripple-main-bad-args-test
+  (is (= 2 (:rc (run #(cli/ripple-main [] {"FLEET_JSON" (ripple-fleet-file)} {})))))
+  (let [r (run #(cli/ripple-main ["--old" "x"] {"FLEET_JSON" (ripple-fleet-file)} {}))]
+    (is (= 2 (:rc r)))
+    (is (str/includes? (:err r) "ripple --new FILE [--old FILE] [--all]"))))
+
+(deftest bump-repos-ripple-mode-test
+  (let [r (run #(cli/bump-repos-main [] {"FLEET_JSON" (ripple-fleet-file) "REPOS" "" "RIPPLE" "true"} {}))]
+    (is (= 0 (:rc r)))
+    (is (= ["b" "docs-engine"] (cheshire.core/parse-string (str/trim (:out r))))))
+  (let [r (run #(cli/bump-repos-main [] {"FLEET_JSON" (ripple-fleet-file) "REPOS" "" "RIPPLE" "yes"} {}))]
+    (is (= ["a"] (cheshire.core/parse-string (str/trim (:out r)))))))
+
+(defn- ripple-bump-env [graph & {:as over}]
+  (let [f (write! (tmp-dir) "deps.json" (cheshire.core/generate-string graph))]
+    (bump-env "FLEET_JSON" (ripple-fleet-file) "RIPPLE" "true" "DEPS_JSON" f "DRY_RUN" "true" over)))
+
+(deftest bump-main-ripple-runs-the-planned-lane-test
+  (let [g (rgraph (redge "jlt-commons/b" [(rpin :tag nil :resolved "v0.1.0")]))
+        r (run-bump ["b"] (ripple-bump-env g "LANES" "jolt,deps") {:repo "b" :outcome :dry-run})]
+    (is (= 0 (:rc r)))
+    (is (= 1 (count (:calls r))))
+    (is (= [:pins] (mapv #(nth % 2) (:calls r))))
+    (is (seq (:notes (:ctx r))))
+    (is (= [] (:focus (:ctx r))))
+    (is (contains? (:config (:ctx r)) "b"))))
+
+(deftest bump-main-ripple-passes-focus-test
+  (let [g (rgraph (redge "jlt-commons/b"))
+        r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :dry-run})]
+    (is (= [:deps] (mapv #(nth % 2) (:calls r))))
+    (is (= ["io.github.jolt-lang/time"] (:focus (:ctx r))))))
+
+(deftest bump-main-ripple-nothing-ready-test
+  (let [g (rgraph (redge "jlt-commons/docs-engine"))
+        r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :dry-run})]
+    (is (= 0 (:rc r)))
+    (is (empty? (:calls r)))
+    (is (= "{\"repo\":\"b\",\"lane\":\"deps\",\"outcome\":\"no-change\",\"reason\":\"nothing ready for b\",\"pr-url\":null}"
+           (str/trim (:out r))))))
+
+(deftest bump-main-ripple-unknown-repo-test
+  (let [r (run-bump ["a"] (ripple-bump-env (rgraph (redge "jlt-commons/b"))) {})]
+    (is (= 2 (:rc r)))
+    (is (empty? (:calls r)))))
+
+(deftest bump-main-ripple-needs-deps-json-test
+  (let [r (run-bump ["b"] (dissoc (ripple-bump-env (rgraph)) "DEPS_JSON") {})]
+    (is (= 2 (:rc r)))
+    (is (str/includes? (:err r) "DEPS_JSON"))
+    (is (empty? (:calls r)))))

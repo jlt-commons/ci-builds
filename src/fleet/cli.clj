@@ -16,6 +16,7 @@
             [fleet.pins :as pins]
             [fleet.publish :as publish]
             [fleet.refresh :as refresh]
+            [fleet.ripple :as ripple]
             [fleet.status :as status]))
 
 (defn- err [& xs] (binding [*out* *err*] (println (str/join " " xs))))
@@ -404,15 +405,86 @@
                                         "passed=" (json/generate-string passed) "\n"))
                0))))
 
+(defn- ripple-mode?
+  "RIPPLE=true, the literal string, selects the ripple block of fleet.json."
+  [env]
+  (= "true" (get env "RIPPLE")))
+
+(def ^:private ripple-usage "ripple --new FILE [--old FILE] [--all]   (env: FLEET_JSON)")
+
+(defn- parse-ripple-args
+  "{:new FILE :old FILE-or-nil :all? bool} or {:error msg}."
+  [args]
+  (loop [[a & more :as xs] args acc {:all? false}]
+    (cond
+      (empty? xs) (if (:new acc) acc {:error "--new FILE is required"})
+      (= "--all" a) (recur more (assoc acc :all? true))
+      (and (#{"--new" "--old"} a) (str/blank? (first more))) {:error (str a " needs a value")}
+      (= "--new" a) (recur (rest more) (assoc acc :new (first more)))
+      (= "--old" a) (recur (rest more) (assoc acc :old (first more)))
+      :else {:error (str "unknown argument " a)})))
+
+(defn- ripple-summary [{:keys [runs skipped]}]
+  (str "### Ripple plan\n\n"
+       (if (empty? runs)
+         "No repo has ripple work.\n"
+         (str "| repo | lane | focus | notes |\n|---|---|---|---|\n"
+              (str/join "" (for [{:keys [repo lane focus notes]} runs]
+                             (str "| " repo " | " (name lane) " | " (str/join ", " focus) " | "
+                                  (str/join "; " (for [{:keys [from tag wave waves]} notes]
+                                                   (str from " " tag " (wave " wave " of " waves ")")))
+                                  " |\n")))))
+       (when (seq skipped)
+         (str "\nSkipped:\n\n"
+              (str/join "" (for [{:keys [from to reason]} skipped]
+                             (str "- " from " to " to ": " reason "\n")))))))
+
+(defn ripple-main
+  "fleet:ripple --new FILE [--old FILE] [--all]: plan the ripple runs for the
+  new deps.json and print one JSON line {repos, runs, skipped}, repos being
+  those whose run differs from the old plan. A missing or unreadable --old
+  (or none) means an empty old plan; --all ignores --old. Appends repos=<list>
+  to GITHUB_OUTPUT and a markdown summary to GITHUB_STEP_SUMMARY when set.
+  Env: FLEET_JSON, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY."
+  ([args] (ripple-main args (into {} (System/getenv)) {}))
+  ([args env _deps]
+   (let [{:keys [error] :as parsed} (parse-ripple-args args)]
+     (if error
+       (usage-error ripple-usage error)
+       (guarded "ripple"
+                #(let [fleet (load-fleet env)
+                       opts  {:config      (ripple/ripple-config fleet)
+                              :bump-repos  (set (keys (bump/bump-config fleet)))
+                              :hold        (ripple/hold-ids fleet)}
+                       new-plan (ripple/plan (read-deps-json (:new parsed)) opts)
+                       old-graph (when-not (:all? parsed)
+                                   (try (some-> (:old parsed) read-deps-json)
+                                        (catch Exception _ nil)))
+                       _ (when (and (not (:all? parsed)) (nil? old-graph))
+                           (err "ripple: no previous deps.json, planning every repo"))
+                       old-plan (if old-graph
+                                  (ripple/plan old-graph opts)
+                                  {:runs [] :skipped []})
+                       repos (ripple/changed-repos old-plan new-plan)]
+                   (println (json/generate-string {:repos repos
+                                                   :runs (:runs new-plan)
+                                                   :skipped (:skipped new-plan)}))
+                   (when-let [path (not-empty (get env "GITHUB_OUTPUT"))]
+                     (spit path (str "repos=" (str/join "," repos) "\n") :append true))
+                   (when-let [path (not-empty (get env "GITHUB_STEP_SUMMARY"))]
+                     (spit path (ripple-summary new-plan) :append true))
+                   0))))))
+
 (defn bump-repos-main
   "fleet:bump-repos [--automerge]: print the repositories to sweep as one JSON
   array line, for a matrix. With --automerge, only those whose fleet.json
   entry sets automerge. Env: FLEET_JSON, REPOS (blank means every configured
-  repo). Unknown names print to stderr and exit 2."
+  repo), RIPPLE=true (select from the ripple block instead). Unknown names print to stderr and exit 2."
   ([args] (bump-repos-main args (into {} (System/getenv)) {}))
   ([args env _deps]
    (try
-     (let [config (bump/bump-config (load-fleet env))
+     (let [fleet  (load-fleet env)
+           config (if (ripple-mode? env) (ripple/ripple-config fleet) (bump/bump-config fleet))
            repos  (bump/select-repos config (get env "REPOS"))]
        (println (json/generate-string
                  (if (some #{"--automerge"} args)
@@ -429,7 +501,7 @@
 
 (def ^:private bump-usage
   (str "bump <repo>   (env: GH_TOKEN BOT_LOGIN BOT_ID YEESUN_SHA WRITE_AUTH READ_AUTH STATUS_JSON"
-       " [OWNER FLEET_JSON DRY_RUN RUNNER_TEMP LANES=jolt,deps])"))
+       " [OWNER FLEET_JSON DRY_RUN RUNNER_TEMP LANES=jolt,deps RIPPLE=true DEPS_JSON])"))
 
 (defn- parse-lanes
   "The lanes named by the LANES env value: a comma list of jolt, deps and
@@ -500,19 +572,36 @@
          (:error parsed)
          (do (err (:error parsed)) 2)
 
+         (and (ripple-mode? env) (str/blank? (get env "DEPS_JSON")))
+         (do (err "bump: DEPS_JSON is required when RIPPLE=true") (usage-error bump-usage nil))
+
          :else
          (guarded "bump"
-                  #(let [repo   (first args)
-                         lanes  (:lanes parsed)
-                         config (bump/bump-config (load-fleet env))]
+                  #(let [repo    (first args)
+                         ripple? (ripple-mode? env)
+                         fleet   (load-fleet env)
+                         config  (if ripple? (ripple/ripple-config fleet) (bump/bump-config fleet))]
                      (if-not (contains? config repo)
                        (do (err (str "bump: unknown repo " repo)) 2)
                        (let [out *out*
-                             ctx (bump-ctx env deps config)
+                             run (when ripple?
+                                   (->> (ripple/plan (read-deps-json (get env "DEPS_JSON"))
+                                                     {:config     config
+                                                      :bump-repos (set (keys (bump/bump-config fleet)))
+                                                      :hold       (ripple/hold-ids fleet)})
+                                        :runs
+                                        (filter (fn [r] (= repo (:repo r))))
+                                        first))
+                             ctx (cond-> (bump-ctx env deps config)
+                                   run (assoc :focus (:focus run) :notes (:notes run)))
+                             lanes (if ripple? (when run [(:lane run)]) (:lanes parsed))
                              ;; A dry run prints the diff and PR body; keep them
                              ;; off stdout so it holds only the JSON lines.
-                             results (binding [*out* *err*]
-                                       (mapv #(bump/bump-repo! ctx repo %) lanes))]
+                             results (if (and ripple? (nil? run))
+                                       [{:repo repo :lane :deps :outcome :no-change
+                                         :reason (str "nothing ready for " repo) :pr-url nil}]
+                                       (binding [*out* *err*]
+                                         (mapv #(bump/bump-repo! ctx repo %) lanes)))]
                          (doseq [res results]
                            (when (= :skipped (:outcome res))
                              (err (str "::warning::bump " repo " (" (name (:lane res)) "): " (:reason res))))
