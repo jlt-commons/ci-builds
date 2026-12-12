@@ -110,9 +110,9 @@
   "Judge one pin against the library it pins. current: the latest tag, its
   commit, the default branch head, or a commit that contains the latest tag.
   behind: an older tag, or a commit the latest tag is not in (for an untagged
-  library, anything but the head, or untagged when untagged? says the library
-  is accepted as untagged). unknown: a :git/ref, a tag the library does
-  not have, or a commit that could not be compared.
+  library, anything but the head). untagged: for a library with no tags that
+  untagged? accepts, a commit other than the head. unknown: a :git/ref, a tag
+  the library does not have, or a commit that could not be compared.
 
   compare is a fn of [repo-id base head] returning GitHub's compare status
   (\"ahead\", \"behind\", \"identical\", \"diverged\") or nil. It is called

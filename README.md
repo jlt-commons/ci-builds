@@ -356,7 +356,7 @@ Each pin is one of:
 | state | meaning |
 |---|---|
 | current | the latest semver tag, its commit, the default branch head, or a commit that contains the latest tag |
-| behind | an older tag, or a commit the latest tag is not in; for an untagged library, anything but the head |
+| behind | an older tag, or a commit the latest tag is not in; for an untagged library not listed under `untagged`, anything but the head |
 | untagged | a commit other than the head of a library that has no tags and is listed under `untagged` in `fleet.json` |
 | unknown | a `:git/ref`, a tag the library does not have, or a commit that could not be compared |
 
@@ -440,8 +440,8 @@ Schema 1:
 | `libraries[].blocked_by` | the ids it pins with at least one behind or unknown pin, sorted |
 | `edges[].from`, `to` | `from` is the dependency, `to` the library whose deps.edn pins it |
 | `edges[].state` | the worst state among its pins |
-| `ready[]` | `{from, to, latest, pins}`: a behind edge whose `from` library has nothing behind or unknown itself |
 | `edges[].pins[]` | one per coordinate: `dep` (the symbol), `path` (the keys to the map holding it, e.g. `["aliases","test","extra-deps"]`), `tag`, `sha`, `ref`, `resolved` (the tag a bare sha matches) and `state` |
+| `ready[]` | `{from, to, latest, pins}`: a behind edge whose `from` library has nothing behind or unknown itself |
 
 To roll a release of A through the graph: for each wave in A's `waves`, and
 each library L in it, take the edges with `to` = L whose `from` is A or a

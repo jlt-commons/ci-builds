@@ -174,7 +174,7 @@
                               "status: unchanged"
                               (str "status: published (attempt " (:attempt res) ")")))))))))
 
-(def ^:private deps-usage "deps [--out FILE]   (env: GH_TOKEN)")
+(def ^:private deps-usage "deps [--out FILE]   (env: GH_TOKEN, FLEET_JSON)")
 
 (defn- write-deps! [gh out untagged]
   (let [text (refresh/json-str (deps/collect gh (now-iso) {:untagged untagged}))]

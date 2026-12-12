@@ -328,6 +328,30 @@
       (is (= ["untagged"] (map :state (mapcat :pins (:edges g)))))
       (is (= [] (:ready g))))))
 
+(deftest deps-publish-passes-fleet-json-untagged-to-the-rebuild
+  (let [d  (tmp-dir)
+        ff (str d "/fleet.json")
+        _  (spit ff "{\"untagged\": {\"jlt-commons/u\": \"r\"}}")
+        gh {:post-json (fn [_ {:keys [variables]}]
+                         (let [node (fn [n deps] {:name n :url (str "https://github.com/x/" n)
+                                                  :defaultBranchRef {:target {:oid (apply str (repeat 40 "f"))}}
+                                                  :deps {:text deps} :refs {:nodes []}})]
+                           {:data {:organization
+                                   {:repositories
+                                    {:pageInfo {:hasNextPage false}
+                                     :nodes (if (= "jlt-commons" (:org variables))
+                                              [(node "u" "{}")]
+                                              [(node "d" "{:deps {io.github.jlt-commons/u {:git/sha \"6666666\"}}}")])}}}}))
+            :get-json (fn [p] (throw (ex-info (str "unexpected " p) {})))}
+        out (str d "/out")
+        r  (with-redefs [fleet.publish/publish! (fn [{:keys [rebuild]}]
+                                                  (rebuild {:out-dir out})
+                                                  {:result :published :attempt 1})]
+             (run #(cli/deps-publish-main [out] {"FLEET_JSON" ff} {:gh gh})))
+        g  (cheshire.core/parse-string (slurp (str out "/deps.json")) true)]
+    (is (= 0 (:rc r)))
+    (is (= ["untagged"] (map :state (mapcat :pins (:edges g)))))))
+
 (deftest deps-prints-to-stdout-without-out
   (let [r (run #(cli/deps-main [] {} {:gh (deps-gh)}))]
     (is (= 0 (:rc r)))

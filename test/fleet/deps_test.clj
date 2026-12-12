@@ -264,7 +264,14 @@
                     (repo "o" "d" :deps (str "{:deps {io.github.o/u {:git/sha \"" (sha "6") "\"}}
                                                :aliases {:t {:extra-deps {io.github.o/u {:git/sha \"" (sha "f") "\"}}}}}")))
               "t" {:untagged #{"o/u"}})]
-      (is (= "current" (:state (edge g2 "o/u" "o/d")))))))
+      (is (= "current" (:state (edge g2 "o/u" "o/d")))))
+    (let [g3 (deps/build-graph
+              (rows (repo "o" "u" :deps "{}")
+                    (repo "o" "d" :deps (str "{:deps {io.github.o/u {:git/sha \"" (sha "6") "\"}}
+                                               :aliases {:t {:extra-deps {io.github.o/u {:git/ref \"main\"}}}}}")))
+              "t" {:untagged #{"o/u"}})]
+      (is (= #{"untagged" "unknown"} (set (map :state (:pins (edge g3 "o/u" "o/d"))))))
+      (is (= "untagged" (:state (edge g3 "o/u" "o/d")))))))
 
 (defn- chain-rows
   "o/a <- o/b <- o/c, where b pins a's tag b-pin and c pins b's tag c-pin."
