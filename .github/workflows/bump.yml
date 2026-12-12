@@ -8,8 +8,8 @@ name: bump
 # The pins lane runs only when asked, with the lanes input (lanes=pins), and
 # never on the schedule. The sweep never merges anything. automerge.yml merges
 # a clean antq/jolt PR in repos with "automerge": true; antq/bump and antq/pins
-# PRs always wait for a person. With an empty "bump" map the plan job emits [] and the bump job
-# is skipped.
+# PRs always wait for a person. With an empty "bump" map the plan job emits []
+# and the bump job is skipped.
 #
 # A hand-run (workflow_dispatch) is a dry run unless dry-run is unticked.
 # Scheduled runs always write. canary.yml's bump-trigger job also dispatches

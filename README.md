@@ -232,8 +232,8 @@ The sweep never merges this pull request. If someone pushes to `antq/pins`
 is closed without merging the repo's pins lane stays off until the branch is
 deleted. The run is skipped, with a reason, when a pin that yeesun could have
 tagged still has no tag after the rewrite. The lane needs a yeesun that
-understands `--tag-bare-shas`, so `YEESUN_SHA` has to move to a release with
-that flag (jlt-commons/yeesun#5) before the first run.
+understands `--tag-bare-shas`, so `YEESUN_SHA` has to move to the merge commit
+of jlt-commons/yeesun#5, which adds that flag, before the first run.
 
 The write token comes from the jlt-commons-ci App and is scoped to the one
 project being swept. A second, read-only token fetches dependencies. yeesun
