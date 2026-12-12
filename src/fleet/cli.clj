@@ -13,6 +13,7 @@
             [fleet.deps :as deps]
             [fleet.fanout :as fanout]
             [fleet.github :as github]
+            [fleet.pins :as pins]
             [fleet.publish :as publish]
             [fleet.refresh :as refresh]
             [fleet.status :as status]))
@@ -190,6 +191,45 @@
      (if (and (seq args) (not (and out (= 2 (count args)))))
        (usage-error deps-usage nil)
        (guarded "deps" #(write-deps! (gh-of deps) out))))))
+
+(def ^:private pins-usage "pins --in FILE [--org ORG | --all]   (env: FLEET_JSON)")
+
+(defn- parse-pins-args
+  "{:in FILE :org ORG} or {:error msg}. The org defaults to jlt-commons, and
+  --all makes it nil."
+  [args]
+  (loop [[a & more :as xs] args acc {:org "jlt-commons"} org? false all? false]
+    (cond
+      (empty? xs)
+      (cond (nil? (:in acc))   {:error "--in FILE is required"}
+            (and org? all?)    {:error "--org and --all cannot be combined"}
+            :else              (cond-> acc all? (assoc :org nil)))
+      (= "--all" a) (recur more acc org? true)
+      (and (= "--in" a) (:in acc)) {:error "--in given twice"}
+      (and (#{"--in" "--org"} a) (str/blank? (first more))) {:error (str a " needs a value")}
+      (= "--in" a)  (recur (rest more) (assoc acc :in (first more)) org? all?)
+      (= "--org" a) (recur (rest more) (assoc acc :org (str/trim (first more))) true all?)
+      :else {:error (str "unknown argument " a)})))
+
+(defn- read-deps-json [file]
+  (let [g (try (json/parse-string (slurp file) true)
+               (catch Exception e (throw (ex-info (str "cannot read " file ": " (ex-message e)) {}))))]
+    (when-not (and (map? g) (vector? (:edges g)))
+      (throw (ex-info (str file " is not a deps.json") {})))
+    g))
+
+(defn pins-main
+  "fleet:pins: classify every bare-sha git pin in a deps.json and print the
+  rows as JSON. See fleet.pins for the classes."
+  ([args] (pins-main args (into {} (System/getenv)) {}))
+  ([args env _deps]
+   (let [{:keys [error in org]} (parse-pins-args args)]
+     (if error
+       (usage-error pins-usage error)
+       (guarded "pins"
+                #(let [g (read-deps-json in)]
+                   (print-json (pins/classify g {:org org
+                                                 :untagged (pins/untagged-ids (load-fleet env))}))))))))
 
 (def ^:private deps-heartbeat-ms (* 24 3600 1000))
 

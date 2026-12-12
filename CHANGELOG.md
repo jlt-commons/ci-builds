@@ -5,6 +5,10 @@ when it merges, and a tag moves that section under its version number.
 
 ## Unreleased
 
+### Added
+
+- `jolt fleet:pins` classifies bare-sha git pins for the ripple migration.
+
 ## 0.2.0 (2026-12-09)
 
 ### Added
