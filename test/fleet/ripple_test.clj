@@ -107,6 +107,12 @@
     (is (= [] (ripple/changed-repos (mk "v1") empty-plan)))
     (is (= ["docs-engine"] (ripple/changed-repos empty-plan (mk "v1"))))))
 
+(deftest changed-repos-ignores-wave-notes-test
+  (let [run  (fn [note] {:runs [{:repo "a" :lane :deps :focus ["d"] :notes [note]}]})
+        base {:from "jolt-lang/time" :tag "v1" :wave 1 :waves 2}]
+    (is (= [] (ripple/changed-repos (run base) (run (assoc base :wave 2 :waves 3)))))
+    (is (= ["a"] (ripple/changed-repos (run base) (run (assoc base :tag "v2")))))))
+
 (deftest changed-repos-pins-then-deps-test
   (is (= ["a"] (ripple/changed-repos {:runs [{:repo "a" :lane :pins :focus [] :notes []}]}
                                      {:runs [{:repo "a" :lane :deps :focus ["d"] :notes []}]}))))

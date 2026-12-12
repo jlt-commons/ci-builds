@@ -307,17 +307,26 @@ libraries only in a repo that is not also under `bump`. A repo in both blocks
 gets the plain deps lane, so ripple and the daily sweep don't fight over the
 contents of `antq/bump`. Ripple never merges anything, and the pull requests
 keep the reviewers from the `ripple` block. The body gains a Ripple section,
-and a focused run adds a Not ready yet section.
+and a focused run adds a Not in this ripple run section.
 
 A ripple run and the daily sweep can overlap on the same repo's `antq/bump`.
 The push uses `--force-with-lease` against the head it read at the start, so
-the losing run fails loudly, and both compute the same lane from the current
-`deps.json`. If a dispatched ripple run fails or is lost, a hand run of `deps`
+the losing run fails loudly. For a repo in both blocks the sweep and ripple
+both run the plain deps lane, so they push the same content, and two ripple
+runs on one repo both plan from the current `deps.json`. If a dispatched ripple run fails or is lost, a hand run of `deps`
 with `ripple-all` ticked re-plans every repo.
 
 Run `deps` by hand with `ripple-all` ticked to plan every repo rather than only
 the ones whose entry changed, which is how a newly opted-in repo gets its first
 pull request.
+
+A missing or unreadable previous `deps.json` makes a run plan every repo once.
+
+A repo that only ripple touches can get stuck on the pins lane: if its pins
+pull request was closed, or yeesun can't tag the pin, the plan keeps choosing
+the pins lane and its deps edges wait. Delete the `antq/pins` branch to
+re-enable the lane, or add the `:git/tag` by hand. The run log warns when this
+happens.
 
 ### automerge
 

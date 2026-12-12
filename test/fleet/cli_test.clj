@@ -684,7 +684,34 @@
       (let [r (ripple-run old g)]
         (is (= 0 (:rc r)))
         (is (= ["b" "docs-engine"] (get (cheshire.core/parse-string (str/trim (:out r))) "repos")))
-        (is (str/includes? (:err r) "ripple: no previous deps.json, planning every repo"))))))
+        (is (str/includes? (:err r) "ripple: no previous deps.json"))
+        (is (str/includes? (:err r) "planning every repo"))))))
+
+(deftest ripple-main-old-note-test
+  (let [g (rgraph (redge "jlt-commons/b"))
+        none (ripple-run :none g)
+        miss (ripple-run nil g)
+        d    (tmp-dir)
+        bad  (write! d "old.json" "{not json")
+        nf   (write! d "new.json" (cheshire.core/generate-string g))
+        badr (run #(cli/ripple-main ["--new" nf "--old" bad] {"FLEET_JSON" (ripple-fleet-file)} {}))]
+    (is (str/includes? (:err none) "ripple: no previous deps.json, planning every repo"))
+    (is (not (str/includes? (:err none) "(")))
+    (is (re-find #"ripple: no previous deps\.json \(.+\), planning every repo" (:err miss)))
+    (is (re-find #"ripple: no previous deps\.json \(.+\), planning every repo" (:err badr)))
+    (is (= 0 (:rc badr)))))
+
+(deftest ripple-main-warns-on-bad-config-test
+  (let [d  (tmp-dir)
+        ff (write! d "fleet.json"
+                   (cheshire.core/generate-string
+                    {:projects [] :bump {}
+                     :ripple {"b" {:reviewers ["bob"]} "broken" {}}}))
+        nf (write! d "new.json" (cheshire.core/generate-string (rgraph (redge "jlt-commons/b"))))
+        r  (run #(cli/ripple-main ["--new" nf "--all"] {"FLEET_JSON" ff} {}))]
+    (is (= 0 (:rc r)))
+    (is (str/includes? (:err r) "::warning::ripple broken: no reviewers in fleet.json ripple.<repo>"))
+    (is (not (str/includes? (:err r) "::warning::ripple b:")))))
 
 (deftest ripple-main-all-test
   (let [g (rgraph (redge "jlt-commons/b") (redge "jlt-commons/docs-engine"))
@@ -712,6 +739,20 @@
   (let [r (run #(cli/bump-repos-main [] {"FLEET_JSON" (ripple-fleet-file) "REPOS" "" "RIPPLE" "yes"} {}))]
     (is (= ["a"] (cheshire.core/parse-string (str/trim (:out r)))))))
 
+(deftest bump-repos-ripple-mode-drops-missing-names-test
+  (let [env {"FLEET_JSON" (ripple-fleet-file) "REPOS" "b,gone,docs-engine" "RIPPLE" "true"}
+        r (run #(cli/bump-repos-main [] env {}))]
+    (is (= 0 (:rc r)))
+    (is (= ["b" "docs-engine"] (cheshire.core/parse-string (str/trim (:out r)))))
+    (is (str/includes? (:err r) "::warning::ripple: gone is no longer in the ripple block, skipped")))
+  (let [r (run #(cli/bump-repos-main [] {"FLEET_JSON" (ripple-fleet-file) "REPOS" "gone" "RIPPLE" "true"} {}))]
+    (is (= 0 (:rc r)))
+    (is (= [] (cheshire.core/parse-string (str/trim (:out r)))))
+    (is (str/includes? (:err r) "gone is no longer in the ripple block")))
+  (let [r (run #(cli/bump-repos-main [] {"FLEET_JSON" (ripple-fleet-file) "REPOS" "b,gone"} {}))]
+    (is (= 2 (:rc r)))
+    (is (str/includes? (:err r) "unknown repos in request: b, gone"))))
+
 (defn- ripple-bump-env [graph & {:as over}]
   (let [f (write! (tmp-dir) "deps.json" (cheshire.core/generate-string graph))]
     (bump-env "FLEET_JSON" (ripple-fleet-file) "RIPPLE" "true" "DEPS_JSON" f "DRY_RUN" "true" over)))
@@ -725,6 +766,18 @@
     (is (seq (:notes (:ctx r))))
     (is (= [] (:focus (:ctx r))))
     (is (contains? (:config (:ctx r)) "b"))))
+
+(deftest bump-main-ripple-pins-stall-warns-test
+  (let [g (rgraph (redge "jlt-commons/b" [(rpin :tag nil :resolved "v0.1.0")]))]
+    (let [r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :skipped :reason "PR closed"})]
+      (is (str/includes? (:err r) "::warning::ripple b: the pins lane can't proceed (PR closed), so its deps edges wait. Delete antq/pins to re-enable it, or add the :git/tag by hand.")))
+    (let [r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :no-change :reason nil})]
+      (is (str/includes? (:err r) "::warning::ripple b: the pins lane can't proceed (nothing to tag), so its deps edges wait.")))
+    (let [r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :opened :reason nil})]
+      (is (not (str/includes? (:err r) "pins lane can't proceed"))))
+    (let [r (run-bump ["b"] (ripple-bump-env (rgraph (redge "jlt-commons/b")))
+                      {:repo "b" :outcome :no-change :reason nil})]
+      (is (not (str/includes? (:err r) "pins lane can't proceed"))))))
 
 (deftest bump-main-ripple-passes-focus-test
   (let [g (rgraph (redge "jlt-commons/b"))

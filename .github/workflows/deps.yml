@@ -82,4 +82,4 @@ jobs:
           REPOS: ${{ steps.ripple.outputs.repos }}
         run: |
           set -euo pipefail
-          gh workflow run bump.yml -R "$GITHUB_REPOSITORY" -f repos="$REPOS" -f ripple=true -f dry-run=false
+          gh workflow run bump.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f repos="$REPOS" -f ripple=true -f dry-run=false

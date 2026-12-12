@@ -299,6 +299,12 @@
     (is (= ["antq" "--jolt" "--upgrade" "--force" "--reporter=json" "--focus=jolt-lang/nrepl"] (nth upg 3)))
     (is (not (some #{"--exclude=jolt-lang/jolt"} (nth upg 3))))))
 
+(deftest bump-repo-focus-matching-nothing-test
+  (let [[res calls] (run-bump {:focus ["jolt-lang/nope" "jolt-lang/zip"]})]
+    (is (= :no-change (:outcome res)))
+    (is (= "nothing to bump for focus jolt-lang/nope, jolt-lang/zip" (:reason res)))
+    (is (nil? (find-sh calls #(some #{"--upgrade"} %))))))
+
 (deftest bump-repo-no-focus-unchanged-test
   (let [[_ calls] (run-bump {:focus []})
         upg (find-sh calls #(some #{"--upgrade"} %))]
@@ -340,12 +346,12 @@
         body (opened-body calls)
         upg (find-sh calls #(some #{"--upgrade"} %))]
     (is (some #{"--focus=jolt-lang/time"} (nth upg 3)))
-    (is (str/includes? body "### Not ready yet\n\n- jolt-lang/nrepl: v0.4.5 → v0.4.6"))
+    (is (str/includes? body "### Not in this ripple run\n\n- jolt-lang/nrepl: v0.4.5 → v0.4.6"))
     (is (str/includes? body "| jolt-lang/time |"))
-    (is (< (str/index-of body "### Ripple") (str/index-of body "### Not ready yet")))
+    (is (< (str/index-of body "### Ripple") (str/index-of body "### Not in this ripple run")))
     (is (not (str/includes? body "| jolt-lang/nrepl |")))
     (is (not (str/includes? (opened-body (second (run-bump {:report-override rep :after (remove #(#{"jolt-lang/time" "jolt-lang/nrepl"} (:name %)) rep)})))
-                            "### Not ready yet")))))
+                            "### Not in this ripple run")))))
 
 (deftest bump-repo-no-ruleset-test
   (let [[res calls] (run-bump {:rules []})]

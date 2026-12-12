@@ -456,12 +456,18 @@
                        opts  {:config      (ripple/ripple-config fleet)
                               :bump-repos  (set (keys (bump/bump-config fleet)))
                               :hold        (ripple/hold-ids fleet)}
+                       _ (doseq [[repo conf] (sort-by key (:config opts))
+                                 :when (:error conf)]
+                           (err (str "::warning::ripple " repo ": " (:error conf))))
                        new-plan (ripple/plan (read-deps-json (:new parsed)) opts)
+                       old-fail (atom nil)
                        old-graph (when-not (:all? parsed)
                                    (try (some-> (:old parsed) read-deps-json)
-                                        (catch Exception _ nil)))
+                                        (catch Exception e (reset! old-fail (ex-message e)) nil)))
                        _ (when (and (not (:all? parsed)) (nil? old-graph))
-                           (err "ripple: no previous deps.json, planning every repo"))
+                           (err (if (:old parsed)
+                                  (str "ripple: no previous deps.json (" @old-fail "), planning every repo")
+                                  "ripple: no previous deps.json, planning every repo")))
                        old-plan (if old-graph
                                   (ripple/plan old-graph opts)
                                   {:runs [] :skipped []})
@@ -485,7 +491,16 @@
    (try
      (let [fleet  (load-fleet env)
            config (if (ripple-mode? env) (ripple/ripple-config fleet) (bump/bump-config fleet))
-           repos  (bump/select-repos config (get env "REPOS"))]
+           ripple? (ripple-mode? env)
+           requested (vec (distinct (remove str/blank? (str/split (or (get env "REPOS") "") #"[,\s]+"))))
+           missing (if (and ripple? (seq requested))
+                     (vec (remove #(contains? config %) requested))
+                     [])
+           _ (doseq [n missing]
+               (err (str "::warning::ripple: " n " is no longer in the ripple block, skipped")))
+           repos  (if (seq missing)
+                    (vec (remove (set missing) requested))
+                    (bump/select-repos config (get env "REPOS")))]
        (println (json/generate-string
                  (if (some #{"--automerge"} args)
                    (filterv #(:automerge (get config %)) repos)
@@ -605,6 +620,12 @@
                          (doseq [res results]
                            (when (= :skipped (:outcome res))
                              (err (str "::warning::bump " repo " (" (name (:lane res)) "): " (:reason res))))
+                           (when (and ripple? run (= :pins (:lane run))
+                                      (#{:skipped :no-change} (:outcome res)))
+                             (err (str "::warning::ripple " repo ": the pins lane can't proceed ("
+                                       (or (:reason res) "nothing to tag")
+                                       "), so its deps edges wait. Delete antq/pins to re-enable it,"
+                                       " or add the :git/tag by hand.")))
                            (binding [*out* out] (println (json/generate-string res))))
                          (if (some #(= :failed (:outcome %)) results) 1 0))))))))))
 

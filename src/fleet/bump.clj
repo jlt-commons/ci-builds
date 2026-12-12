@@ -277,10 +277,10 @@
                         notes)))))
 
 (defn- not-ready-section
-  "The `### Not ready yet` section for bump entries a focus left out, or nil."
+  "The `### Not in this ripple run` section for bump entries a focus left out, or nil."
   [not-ready]
   (when (seq not-ready)
-    (str "### Not ready yet\n\n"
+    (str "### Not in this ripple run\n\n"
          (str/join "\n" (map (fn [{:keys [name version latest-version]}]
                                 (str "- " name ": " version " → " latest-version))
                               not-ready)))))
@@ -291,8 +291,8 @@
   when the pin is held, and bumped holds only entries verified as rewritten),
   pin is the pin-decision, target the Jolt version in play and jolt-partial?
   says some Jolt pins couldn't be rewritten. The optional notes add a Ripple
-  section after the table, and not-ready (entries a focus left out) a Not ready
-  yet section before Not bumped."
+  section after the table, and not-ready (entries a focus left out) a Not in
+  this ripple run section before Not bumped."
   [{:keys [bumped held unresolved not-rewritten jolt-partial? pin target notes not-ready]}]
   (let [held (filter #(not= (:version %) (:latest-version %)) held)]
     (str/join
@@ -577,6 +577,9 @@
                  (vec (remove jolt-entry? (:bump classified))))
         not-ready (if focus (vec (remove #(contains? (set focus) (:name %)) pre)) [])
         pre    (if focus (vec (filter #(contains? (set focus) (:name %)) pre)) pre)
+        _    (when (and focus (empty? pre))
+               (finish! {:outcome :no-change
+                         :reason (str "nothing to bump for focus " (str/join ", " focus))}))
         _    (step "antq upgrade"
                    #(parse-report
                      (run-antq! ctx dir

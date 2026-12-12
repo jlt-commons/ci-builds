@@ -75,9 +75,18 @@
                       :notes (mapv #(note graph %) (sort-by (juxt :from :to) edges))})]
     {:runs (vec (sort-by :repo runs)) :skipped skipped}))
 
+(defn- comparable-run
+  "A run without the :wave and :waves of its notes, which only describe the
+  downstream graph and don't change what the run does."
+  [run]
+  (some-> run (update :notes (fn [ns] (mapv #(dissoc % :wave :waves) ns)))))
+
 (defn changed-repos
-  "The repos with a run in new-plan that differs from their run in old-plan.
-  A repo absent from old-plan counts as different. Sorted."
+  "The repos with a run in new-plan that differs from their run in old-plan,
+  ignoring :wave and :waves in the notes. A repo absent from old-plan counts
+  as different. Sorted."
   [old-plan new-plan]
-  (let [old (into {} (map (juxt :repo identity)) (:runs old-plan))]
-    (vec (sort (for [r (:runs new-plan) :when (not= r (get old (:repo r)))] (:repo r))))))
+  (let [old (into {} (map (juxt :repo comparable-run)) (:runs old-plan))]
+    (vec (sort (for [r (:runs new-plan)
+                     :when (not= (comparable-run r) (get old (:repo r)))]
+                 (:repo r))))))
