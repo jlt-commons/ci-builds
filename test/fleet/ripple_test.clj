@@ -1,5 +1,5 @@
 (ns fleet.ripple-test
-  (:require [clojure.test :refer [deftest is are testing]]
+  (:require [clojure.test :refer [deftest is are]]
             [fleet.ripple :as ripple]))
 
 (def ^:private cfg {"docs-engine" {:reviewers ["x"] :automerge false}

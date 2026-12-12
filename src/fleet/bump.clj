@@ -585,7 +585,7 @@
                      (run-antq! ctx dir
                                 (into ["--jolt" "--upgrade" "--force" "--reporter=json"]
                                       (cond (= :jolt lane) ["--focus=jolt-lang/jolt"]
-                                            focus          (map #(str "--focus=" %) focus)
+                                            focus          (map (fn [n] (str "--focus=" n)) focus)
                                             :else          ["--exclude=jolt-lang/jolt"])))))
         after (step "antq re-check"
                     #(parse-report (run-antq! ctx dir report-args)))
