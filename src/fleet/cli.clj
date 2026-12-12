@@ -13,6 +13,7 @@
             [fleet.deps :as deps]
             [fleet.fanout :as fanout]
             [fleet.github :as github]
+            [fleet.pins :as pins]
             [fleet.publish :as publish]
             [fleet.refresh :as refresh]
             [fleet.status :as status]))
@@ -190,6 +191,45 @@
      (if (and (seq args) (not (and out (= 2 (count args)))))
        (usage-error deps-usage nil)
        (guarded "deps" #(write-deps! (gh-of deps) out))))))
+
+(def ^:private pins-usage "pins --in FILE [--org ORG | --all]   (env: FLEET_JSON)")
+
+(defn- parse-pins-args
+  "{:in FILE :org ORG} or {:error msg}. The org defaults to jlt-commons, and
+  --all makes it nil."
+  [args]
+  (loop [[a & more :as xs] args acc {:org "jlt-commons"} org? false all? false]
+    (cond
+      (empty? xs)
+      (cond (nil? (:in acc))   {:error "--in FILE is required"}
+            (and org? all?)    {:error "--org and --all cannot be combined"}
+            :else              (cond-> acc all? (assoc :org nil)))
+      (= "--all" a) (recur more acc org? true)
+      (and (= "--in" a) (:in acc)) {:error "--in given twice"}
+      (and (#{"--in" "--org"} a) (str/blank? (first more))) {:error (str a " needs a value")}
+      (= "--in" a)  (recur (rest more) (assoc acc :in (first more)) org? all?)
+      (= "--org" a) (recur (rest more) (assoc acc :org (str/trim (first more))) true all?)
+      :else {:error (str "unknown argument " a)})))
+
+(defn- read-deps-json [file]
+  (let [g (try (json/parse-string (slurp file) true)
+               (catch Exception e (throw (ex-info (str "cannot read " file ": " (ex-message e)) {}))))]
+    (when-not (and (map? g) (vector? (:edges g)))
+      (throw (ex-info (str file " is not a deps.json") {})))
+    g))
+
+(defn pins-main
+  "fleet:pins: classify every bare-sha git pin in a deps.json and print the
+  rows as JSON. See fleet.pins for the classes."
+  ([args] (pins-main args (into {} (System/getenv)) {}))
+  ([args env _deps]
+   (let [{:keys [error in org]} (parse-pins-args args)]
+     (if error
+       (usage-error pins-usage error)
+       (guarded "pins"
+                #(let [g (read-deps-json in)]
+                   (print-json (pins/classify g {:org org
+                                                 :untagged (pins/untagged-ids (load-fleet env))}))))))))
 
 (def ^:private deps-heartbeat-ms (* 24 3600 1000))
 
@@ -388,7 +428,22 @@
 
 (def ^:private bump-usage
   (str "bump <repo>   (env: GH_TOKEN BOT_LOGIN BOT_ID YEESUN_SHA WRITE_AUTH READ_AUTH STATUS_JSON"
-       " [OWNER FLEET_JSON DRY_RUN RUNNER_TEMP])"))
+       " [OWNER FLEET_JSON DRY_RUN RUNNER_TEMP LANES=jolt,deps])"))
+
+(defn- parse-lanes
+  "The lanes named by the LANES env value: a comma list of jolt, deps and
+  pins. Nil or blank gives [:jolt :deps]. Names are trimmed, duplicates
+  collapse to their first place and order is kept. Returns {:lanes [..]} or
+  {:error msg} for an unknown or empty name."
+  [value]
+  (if (str/blank? value)
+    {:lanes [:jolt :deps]}
+    (let [names (mapv str/trim (str/split value #"," -1))
+          bad   (first (remove #{"jolt" "deps" "pins"} names))]
+      (cond
+        (= "" bad) {:error "bump: empty lane name in LANES"}
+        bad        {:error (str "bump: unknown lane " bad)}
+        :else      {:lanes (mapv keyword (distinct names))}))))
 
 (defn- git-env
   "Environment for git that sends each header in headers to github.com over
@@ -419,43 +474,49 @@
    :dry-run?  (not= "false" (get env "DRY_RUN"))})
 
 (defn bump-main
-  "fleet:bump <repo>: run one repository through both lanes of the bump sweep,
-  jolt then deps, and print each lane's result as one JSON line. Exit 1 when
-  either lane is :failed, else 0.
+  "fleet:bump <repo>: run one repository through the lanes of the bump sweep
+  named by LANES (default jolt,deps; pins is the third), in the order given,
+  and print each lane's result as one JSON line. Exit 1 when any lane is
+  :failed, else 0. An unknown or empty lane name exits 2.
   Env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_SHA, WRITE_AUTH, READ_AUTH,
   STATUS_JSON (all required), OWNER (default jlt-commons), FLEET_JSON,
   DRY_RUN (only \"false\" makes a real run; anything else is a dry run),
-  RUNNER_TEMP (work dir)."
+  RUNNER_TEMP (work dir), LANES (comma list of jolt, deps, pins)."
   ([args] (bump-main args (into {} (System/getenv)) {}))
   ([args env deps]
-   (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA"
-                                "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"])]
-     (do (err (str "bump: " v " is required")) (usage-error bump-usage nil))
-     (cond
-       (not (re-matches #"[0-9a-f]{7,40}" (get env "YEESUN_SHA")))
-       (do (err "bump: YEESUN_SHA must be 7 to 40 lowercase hex digits")
-           (usage-error bump-usage nil))
+   (let [parsed (parse-lanes (get env "LANES"))]
+     (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA"
+                                  "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"])]
+       (do (err (str "bump: " v " is required")) (usage-error bump-usage nil))
+       (cond
+         (not (re-matches #"[0-9a-f]{7,40}" (get env "YEESUN_SHA")))
+         (do (err "bump: YEESUN_SHA must be 7 to 40 lowercase hex digits")
+             (usage-error bump-usage nil))
 
-       (not= 1 (count args))
-       (usage-error bump-usage nil)
+         (not= 1 (count args))
+         (usage-error bump-usage nil)
 
-       :else
-       (guarded "bump"
-                #(let [repo   (first args)
-                       config (bump/bump-config (load-fleet env))]
-                   (if-not (contains? config repo)
-                     (do (err (str "bump: unknown repo " repo)) 2)
-                     (let [out *out*
-                           ctx (bump-ctx env deps config)
-                           ;; A dry run prints the diff and PR body; keep them
-                           ;; off stdout so it holds only the JSON lines.
-                           results (binding [*out* *err*]
-                                     (mapv #(bump/bump-repo! ctx repo %) [:jolt :deps]))]
-                       (doseq [res results]
-                         (when (= :skipped (:outcome res))
-                           (err (str "::warning::bump " repo " (" (name (:lane res)) "): " (:reason res))))
-                         (binding [*out* out] (println (json/generate-string res))))
-                       (if (some #(= :failed (:outcome %)) results) 1 0)))))))))
+         (:error parsed)
+         (do (err (:error parsed)) 2)
+
+         :else
+         (guarded "bump"
+                  #(let [repo   (first args)
+                         lanes  (:lanes parsed)
+                         config (bump/bump-config (load-fleet env))]
+                     (if-not (contains? config repo)
+                       (do (err (str "bump: unknown repo " repo)) 2)
+                       (let [out *out*
+                             ctx (bump-ctx env deps config)
+                             ;; A dry run prints the diff and PR body; keep them
+                             ;; off stdout so it holds only the JSON lines.
+                             results (binding [*out* *err*]
+                                       (mapv #(bump/bump-repo! ctx repo %) lanes))]
+                         (doseq [res results]
+                           (when (= :skipped (:outcome res))
+                             (err (str "::warning::bump " repo " (" (name (:lane res)) "): " (:reason res))))
+                           (binding [*out* out] (println (json/generate-string res))))
+                         (if (some #(= :failed (:outcome %)) results) 1 0))))))))))
 
 (def ^:private automerge-usage
   "automerge <repo>   (env: GH_TOKEN BOT_LOGIN STATUS_JSON [OWNER FLEET_JSON DRY_RUN])")

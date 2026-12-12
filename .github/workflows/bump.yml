@@ -2,11 +2,13 @@ name: bump
 
 # ---------------------------------------------------------------------------
 # The daily bump sweep. yeesun (an antq fork that understands Jolt pins) runs
-# over every repo opted in under "bump" in fleet.json in two lanes, each with
-# its own pull request: antq/jolt moves only the Jolt pin, antq/bump moves
-# everything else. The sweep never merges anything. automerge.yml merges a
-# clean antq/jolt PR in repos with "automerge": true; antq/bump PRs always wait
-# for a person. With an empty "bump" map the plan job emits [] and the bump job
+# over every repo opted in under "bump" in fleet.json, in three lanes, each
+# with its own pull request. antq/jolt moves only the Jolt pin, antq/bump moves
+# everything else, and antq/pins adds :git/tag to git deps pinned by sha alone.
+# The pins lane runs only when asked, with the lanes input (lanes=pins), and
+# never on the schedule. The sweep never merges anything. automerge.yml merges
+# a clean antq/jolt PR in repos with "automerge": true; antq/bump and antq/pins
+# PRs always wait for a person. With an empty "bump" map the plan job emits [] and the bump job
 # is skipped.
 #
 # A hand-run (workflow_dispatch) is a dry run unless dry-run is unticked.
@@ -29,6 +31,10 @@ on:
         description: "Dry run: print what would change, push nothing"
         type: boolean
         default: true
+      lanes:
+        description: "Lanes to run: jolt, deps, pins"
+        type: string
+        default: "jolt,deps"
 
 permissions:
   contents: read
@@ -182,4 +188,5 @@ jobs:
           STATUS_JSON: ${{ runner.temp }}/status.json
           DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry-run }}
           REPO: ${{ matrix.repo }}
+          LANES: ${{ inputs.lanes }}
         run: jolt fleet:bump "$REPO"

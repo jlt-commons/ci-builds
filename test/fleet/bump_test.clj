@@ -573,3 +573,88 @@
     (is (= "repo is archived" (:reason res)))
     (is (empty? (sh-calls calls)))
     (is (empty? (filter #(str/includes? (nth % 2) "/rules/") (gh-calls calls))))))
+
+;;; ------------------------------------------------------------ pins lane
+
+(defn- pins-ctx
+  "fake-ctx whose yeesun --tag-bare-shas runs answer first (with --upgrade) and
+  check (without). Each is [exit entries]. Returns [ctx calls]."
+  [first-run check-run porcelain]
+  (let [[ctx calls] (fake-ctx {:porcelain porcelain})
+        base-sh (:sh ctx)
+        sh (fn [dir env & args]
+             (let [a (vec args)]
+               (if (some #{"--tag-bare-shas"} a)
+                 (let [[exit entries] (if (some #{"--upgrade"} a) first-run check-run)]
+                   (swap! calls conj [:sh dir env a])
+                   {:exit exit :err "" :out (str "noise\n" (json/generate-string entries))})
+                 (apply base-sh dir env args))))]
+    [(assoc ctx :sh sh) calls]))
+
+(def ^:private tagged-entry
+  {:name "io.github.example/lib" :file "deps.edn" :sha "abc1234" :tag "v1.0.0" :result "tagged"})
+
+(defn- no-tag-entry [result]
+  {:name "io.github.example/other" :file "bb.edn" :sha "def5678" :tag nil :result result})
+
+(deftest pins-lane-opens-pr-test
+  (let [[ctx calls] (pins-ctx [1 [tagged-entry (no-tag-entry "no-tag")]] [0 [(no-tag-entry "no-tag")]] " M deps.edn\n")
+        res  (with-out-str-result #(bump/bump-repo! ctx "ebb" :pins))
+        post (first (filter #(and (= :post (second %)) (str/ends-with? (nth % 2) "/pulls")) @calls))
+        push (find-sh calls #(= "push" (second %)))
+        yee  (find-sh calls #(some #{"--tag-bare-shas"} %))
+        {:keys [title head body]} (nth post 3)]
+    (is (= {:repo "ebb" :lane :pins :outcome :opened :reason nil :pr-url "https://github.com/o/ebb/pull/12"} res))
+    (is (some #{"HEAD:refs/heads/antq/pins"} (nth push 3)))
+    (is (= "antq/pins" head))
+    (is (= "Pin git deps by tag" title))
+    (is (str/includes? body "abc1234"))
+    (is (str/includes? body "v1.0.0"))
+    (is (str/includes? body "io.github.example/other in bb.edn: no tag points at this commit"))
+    (is (not (str/includes? body bump/automerge-marker)))
+    (is (some #{"--tag-bare-shas"} (nth yee 3)))
+    (is (some #{"--upgrade"} (nth yee 3)))
+    (is (= "/w/ebb-pins" (nth push 1)))
+    (is (some #(and (= :sh (first %)) (some #{"--tag-bare-shas"} (nth % 3)) (not-any? #{"--upgrade"} (nth % 3)))
+              @calls)
+        "the check run has no --upgrade")))
+
+(deftest pins-lane-no-change-test
+  (let [none [0 [(no-tag-entry "no-tag") (no-tag-entry "tags-unreadable")]]
+        [ctx calls] (pins-ctx none none "")
+        res (with-out-str-result #(bump/bump-repo! ctx "ebb" :pins))]
+    (is (= :no-change (:outcome res)))
+    (is (nil? (find-sh calls #(some #{"commit"} %))))))
+
+(deftest pins-lane-tag-not-written-test
+  (let [[ctx calls] (pins-ctx [1 [tagged-entry]]
+                              [1 [{:name "io.github.example/lib" :file "deps.edn" :sha "abc1234"
+                                   :tag "v1.0.0" :result "taggable"}]]
+                              " M deps.edn\n")
+        res (with-out-str-result #(bump/bump-repo! ctx "ebb" :pins))]
+    (is (= :skipped (:outcome res)))
+    (is (= "tag not written: io.github.example/lib in deps.edn" (:reason res)))
+    (is (nil? (find-sh calls #(some #{"commit"} %))))))
+
+(deftest pins-lane-dirty-without-tagged-test
+  (let [none [0 [(no-tag-entry "no-tag")]]
+        [ctx _] (pins-ctx none none " M deps.edn\n")
+        res (with-out-str-result #(bump/bump-repo! ctx "ebb" :pins))]
+    (is (= :failed (:outcome res)))
+    (is (= "yeesun changed files but reported nothing tagged" (:reason res)))))
+
+(deftest pins-lane-tagged-but-clean
+  (let [[ctx calls] (pins-ctx [0 [tagged-entry]] [0 []] "")
+        res (with-out-str-result #(bump/bump-repo! ctx "ebb" :pins))]
+    (is (= :failed (:outcome res)))
+    (is (= "yeesun reported tags but changed no files" (:reason res)))
+    (is (nil? (find-sh calls #(= "push" (second %)))))))
+
+(deftest pins-pr-body-test
+  (let [body (bump/pins-pr-body {:tagged [tagged-entry] :left [(no-tag-entry "tags-unreadable")]})]
+    (is (str/starts-with? body "Opened by the ci-builds bump sweep (pins lane). It adds :git/tag to git deps pinned by sha alone."))
+    (is (str/includes? body "| io.github.example/lib | deps.edn | abc1234 | v1.0.0 |"))
+    (is (str/includes? body "### Left as sha only"))
+    (is (str/includes? body "antq/pins"))
+    (is (str/includes? body "The sweep never merges this PR."))
+    (is (not (str/includes? body "—")))))
