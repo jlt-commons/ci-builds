@@ -176,8 +176,8 @@
 
 (def ^:private deps-usage "deps [--out FILE]   (env: GH_TOKEN)")
 
-(defn- write-deps! [gh out]
-  (let [text (refresh/json-str (deps/collect gh (now-iso)))]
+(defn- write-deps! [gh out untagged]
+  (let [text (refresh/json-str (deps/collect gh (now-iso) {:untagged untagged}))]
     (if out
       (do (some-> (fs/parent out) fs/create-dirs) (spit out text))
       (do (print text) (flush)))))
@@ -186,11 +186,11 @@
   "fleet:deps: collect the dependency graph of the jlt-commons and jolt-lang
   repositories and write it as deps.json, to --out FILE or stdout."
   ([args] (deps-main args (into {} (System/getenv)) {}))
-  ([args _env deps]
+  ([args env deps]
    (let [out (when (= ["--out"] (take 1 args)) (second args))]
      (if (and (seq args) (not (and out (= 2 (count args)))))
        (usage-error deps-usage nil)
-       (guarded "deps" #(write-deps! (gh-of deps) out))))))
+       (guarded "deps" #(write-deps! (gh-of deps) out (pins/untagged-ids (load-fleet env))))))))
 
 (def ^:private pins-usage "pins --in FILE [--org ORG | --all]   (env: FLEET_JSON)")
 
@@ -248,18 +248,19 @@
   "fleet:deps-publish <out-dir>: collect the graph and commit deps.json to
   origin's status branch, leaving status.json and history.json alone."
   ([args] (deps-publish-main args (into {} (System/getenv)) {}))
-  ([args _env deps]
+  ([args env deps]
    (if (not= 1 (count args))
-     (usage-error "deps-publish <out-dir>   (env: GH_TOKEN)" nil)
+     (usage-error "deps-publish <out-dir>   (env: GH_TOKEN, FLEET_JSON)" nil)
      (guarded "deps-publish"
               #(let [gh  (gh-of deps)
+                     untagged (pins/untagged-ids (load-fleet env))
                      res (publish/publish!
                           {:repo-dir "." :out-dir (first args) :sh publish/sh
                            :files ["deps.json"]
                            :unchanged? deps-unchanged?
                            :message "status: update dependency graph"
                            :rebuild (fn [{:keys [out-dir]}]
-                                      (write-deps! gh (str out-dir "/deps.json")))})]
+                                      (write-deps! gh (str out-dir "/deps.json") untagged))})]
                  (println (if (= :unchanged (:result res))
                             "deps: unchanged"
                             (str "deps: published (attempt " (:attempt res) ")"))))))))

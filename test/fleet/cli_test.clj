@@ -306,6 +306,28 @@
     (is (= [{:from "jlt-commons/a" :to "jolt-lang/b" :state "current"}]
            (map #(select-keys % [:from :to :state]) (:edges g))))))
 
+(deftest deps-main-passes-fleet-json-untagged
+  (let [d  (tmp-dir)
+        ff (str d "/fleet.json")
+        _  (spit ff "{\"untagged\": {\"jlt-commons/u\": \"a reason\"}}")
+        gh {:post-json (fn [_ {:keys [variables]}]
+                         (let [node (fn [n deps] {:name n :url (str "https://github.com/x/" n)
+                                                  :defaultBranchRef {:target {:oid (apply str (repeat 40 "f"))}}
+                                                  :deps {:text deps} :refs {:nodes []}})]
+                           {:data {:organization
+                                   {:repositories
+                                    {:pageInfo {:hasNextPage false}
+                                     :nodes (if (= "jlt-commons" (:org variables))
+                                              [(node "u" "{}")]
+                                              [(node "d" "{:deps {io.github.jlt-commons/u {:git/sha \"6666666\"}}}")])}}}}))
+            :get-json (fn [p] (throw (ex-info (str "unexpected " p) {})))}
+        r  (run #(cli/deps-main [] {"FLEET_JSON" ff} {:gh gh}))]
+    (is (= 0 (:rc r)))
+    (let [g (cheshire.core/parse-string (:out r) true)]
+      (is (= ["untagged"] (map :state (:edges g))))
+      (is (= ["untagged"] (map :state (mapcat :pins (:edges g)))))
+      (is (= [] (:ready g))))))
+
 (deftest deps-prints-to-stdout-without-out
   (let [r (run #(cli/deps-main [] {} {:gh (deps-gh)}))]
     (is (= 0 (:rc r)))

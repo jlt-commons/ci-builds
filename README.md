@@ -357,6 +357,7 @@ Each pin is one of:
 |---|---|
 | current | the latest semver tag, its commit, the default branch head, or a commit that contains the latest tag |
 | behind | an older tag, or a commit the latest tag is not in; for an untagged library, anything but the head |
+| untagged | a commit other than the head of a library that has no tags and is listed under `untagged` in `fleet.json` |
 | unknown | a `:git/ref`, a tag the library does not have, or a commit that could not be compared |
 
 A bare sha on a tagged library that matches no tag and is not the head is
@@ -369,6 +370,17 @@ library in a wave pins only the changed library or libraries from earlier
 waves, so a wave can be released together. A library that pins two libraries
 from the graph waits for the later one. Libraries caught in a dependency cycle
 cannot be ordered and are listed separately.
+
+`deps.json` also says which behind pins can be bumped now. The rule: a behind
+pin from library L into dependent D is ready when L itself has no behind or
+unknown pins. The top-level `ready` array holds one entry per such edge,
+`{from, to, latest: {tag, sha}, pins}`, sorted by `from` and `to`. `latest` is
+the tag to move to, and `pins` holds only the behind pins on that edge. A
+library with no tag, or whose `deps.edn` doesn't parse, is never the `from` of
+a ready edge. Nothing about waves is stored, so the list is worked out fresh on
+each run. Each library's `blocked_by` is the sorted list of ids it pins with at
+least one behind or unknown pin, which is what it waits on before its own
+dependents can move.
 
 ```
 GH_TOKEN=$(gh auth token) jolt fleet:deps --out deps.json
@@ -425,8 +437,10 @@ Schema 1:
 | `libraries[].upstream` | every library it depends on, transitively |
 | `libraries[].waves` | the retag order after it gets a new tag: a list of waves, each a list of ids |
 | `libraries[].cycle` | libraries in a dependency cycle with it, left out of `waves` |
+| `libraries[].blocked_by` | the ids it pins with at least one behind or unknown pin, sorted |
 | `edges[].from`, `to` | `from` is the dependency, `to` the library whose deps.edn pins it |
 | `edges[].state` | the worst state among its pins |
+| `ready[]` | `{from, to, latest, pins}`: a behind edge whose `from` library has nothing behind or unknown itself |
 | `edges[].pins[]` | one per coordinate: `dep` (the symbol), `path` (the keys to the map holding it, e.g. `["aliases","test","extra-deps"]`), `tag`, `sha`, `ref`, `resolved` (the tag a bare sha matches) and `state` |
 
 To roll a release of A through the graph: for each wave in A's `waves`, and

@@ -217,3 +217,122 @@
         e (try (deps/fetch-org {:post-json post} "nope" {:sleep (fn [_])}) nil
                (catch Exception e e))]
     (is (str/includes? (ex-message e) "Could not resolve"))))
+
+;;; ------------------------------------------------- untagged, blocked_by, ready
+
+(defn- rows [& nodes] (mapv #(deps/repo-row "o" %) nodes))
+
+(defn- pin-of [lib-name tag sha-str]
+  (str "{:deps {io.github.o/" lib-name " {:git/tag \"" tag "\" :git/sha \"" sha-str "\"}}}"))
+
+(deftest an-accepted-untagged-library-is-not-behind
+  (let [pinned (fn [s] (str "{:deps {io.github.o/u {:git/sha \"" s "\"}}}"))
+        rs     (fn [s] (rows (repo "o" "u" :deps "{}")
+                             (repo "o" "d" :deps (pinned s))))
+        state  (fn [g] [(:state (edge g "o/u" "o/d")) (:state (first (:pins (edge g "o/u" "o/d"))))])]
+    (is (= ["untagged" "untagged"] (state (deps/build-graph (rs (sha "6")) "t" {:untagged #{"o/u"}}))))
+    (is (= ["behind" "behind"] (state (deps/build-graph (rs (sha "6")) "t"))))
+    (is (= ["current" "current"] (state (deps/build-graph (rs (sha "f")) "t" {:untagged #{"o/u"}}))))
+    (is (= ["current" "current"] (state (deps/build-graph (rs (sha "f")) "t"))))))
+
+(deftest a-listed-library-that-has-a-tag-follows-the-normal-rules
+  (let [g (deps/build-graph
+           (rows (repo "o" "u" :deps "{}" :tags [["v1.0.0" (sha "1")]])
+                 (repo "o" "d" :deps (pin-of "u" "v0.9.0" "0000000")))
+           "t" {:untagged #{"o/u"}})]
+    (is (= "unknown" (:state (edge g "o/u" "o/d"))) "a tag the library lacks is unknown")
+    (let [g2 (deps/build-graph
+              (rows (repo "o" "u" :deps "{}" :tags [["v1.0.0" (sha "1")] ["v0.9.0" (sha "0")]])
+                    (repo "o" "d" :deps (pin-of "u" "v0.9.0" "0000000")))
+              "t" {:untagged #{"o/u"}})]
+      (is (= "behind" (:state (edge g2 "o/u" "o/d")))))))
+
+(deftest worst-ranks-behind-current-untagged-unknown
+  (let [pins   (fn [& dep-strs] (str "{:deps {" (str/join " " dep-strs) "}}"))
+        g      (deps/build-graph
+                (rows (repo "o" "u" :deps "{}")
+                      (repo "o" "v" :deps "{}" :tags [["v1.0.0" (sha "1")]])
+                      (repo "o" "d1" :deps (pins (str "io.github.o/u {:git/sha \"" (sha "6") "\"}")))
+                      (repo "o" "d2" :deps (pins (str "io.github.o/u {:git/sha \"" (sha "6") "\"}")
+                                                 (str "io.github.o/v {:git/ref \"main\"}"))))
+                "t" {:untagged #{"o/u"}})]
+    (is (= "untagged" (:state (edge g "o/u" "o/d1"))))
+    (is (= "untagged" (:state (edge g "o/u" "o/d2"))))
+    (is (= "unknown" (:state (edge g "o/v" "o/d2"))))
+    (let [g2 (deps/build-graph
+              (rows (repo "o" "u" :deps "{}")
+                    (repo "o" "d" :deps (str "{:deps {io.github.o/u {:git/sha \"" (sha "6") "\"}}
+                                               :aliases {:t {:extra-deps {io.github.o/u {:git/sha \"" (sha "f") "\"}}}}}")))
+              "t" {:untagged #{"o/u"}})]
+      (is (= "current" (:state (edge g2 "o/u" "o/d")))))))
+
+(defn- chain-rows
+  "o/a <- o/b <- o/c, where b pins a's tag b-pin and c pins b's tag c-pin."
+  [b-pin c-pin]
+  (rows (repo "o" "a" :deps "{}" :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+        (repo "o" "b" :deps (pin-of "a" b-pin (if (= b-pin "v1.0.0") "1111111" "2222222"))
+              :tags [["v2.0.0" (sha "b")] ["v1.0.0" (sha "a")]])
+        (repo "o" "c" :deps (pin-of "b" c-pin (if (= c-pin "v1.0.0") "aaaaaaa" "bbbbbbb")))))
+
+(deftest blocked-by-names-what-a-library-waits-on
+  (let [g (deps/build-graph (chain-rows "v1.0.0" "v1.0.0") "t")]
+    (is (= ["o/a"] (:blocked_by (lib g "o/b"))))
+    (is (= ["o/b"] (:blocked_by (lib g "o/c"))))
+    (is (= [] (:blocked_by (lib g "o/a"))))))
+
+(deftest ready-edges-follow-the-spec-rule
+  (let [g     (deps/build-graph (chain-rows "v1.0.0" "v1.0.0") "t")
+        ready (:ready g)]
+    (is (= [["o/a" "o/b"]] (map (juxt :from :to) ready)) "b -> c waits, because b is blocked")
+    (is (= {:tag "v2.0.0" :sha (sha "2")} (:latest (first ready))))
+    (is (= [{:dep "io.github.o/a" :state "behind" :tag "v1.0.0"}]
+           (map #(select-keys % [:dep :state :tag]) (:pins (first ready))))))
+  (testing "with b's pin moved to a's latest, a -> b is not behind and b -> c is ready"
+    (let [g (deps/build-graph (chain-rows "v2.0.0" "v1.0.0") "t")]
+      (is (= [["o/b" "o/c"]] (map (juxt :from :to) (:ready g))))
+      (is (= [] (:blocked_by (lib g "o/b")))))))
+
+(deftest ready-lists-only-the-behind-pins
+  (let [dep (fn [t s] (str "io.github.o/a {:git/tag \"" t "\" :git/sha \"" s "\"}"))
+        g   (deps/build-graph
+             (rows (repo "o" "a" :deps "{}" :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                   (repo "o" "d" :deps (str "{:deps {" (dep "v1.0.0" "1111111") "}
+                                             :aliases {:t {:extra-deps {" (dep "v2.0.0" "2222222") "}}}}")))
+             "t")
+        pins (:pins (first (:ready g)))]
+    (is (= 2 (count (:pins (edge g "o/a" "o/d")))))
+    (is (= ["v1.0.0"] (map :tag pins)))))
+
+(deftest no-ready-edge-from-an-untagged-or-unreadable-library
+  (testing "untagged library, behind pin"
+    (let [g (deps/build-graph
+             (rows (repo "o" "u" :deps "{}")
+                   (repo "o" "d" :deps (str "{:deps {io.github.o/u {:git/sha \"" (sha "6") "\"}}}")))
+             "t")]
+      (is (= "behind" (:state (edge g "o/u" "o/d"))))
+      (is (= [] (:ready g)))))
+  (testing "library whose deps.edn does not parse"
+    (let [g (deps/build-graph
+             (rows (repo "o" "bad" :deps "{:deps {" :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                   (repo "o" "d" :deps (pin-of "bad" "v1.0.0" "1111111")))
+             "t")]
+      (is (true? (:unreadable (lib g "o/bad"))))
+      (is (= "behind" (:state (edge g "o/bad" "o/d"))))
+      (is (= [] (:ready g))))))
+
+(deftest a-cycle-has-no-ready-edge
+  (let [g (deps/build-graph
+           (rows (repo "o" "x" :deps (pin-of "y" "v1.0.0" "1111111")
+                       :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]])
+                 (repo "o" "y" :deps (pin-of "x" "v1.0.0" "1111111")
+                       :tags [["v2.0.0" (sha "2")] ["v1.0.0" (sha "1")]]))
+           "t")]
+    (is (= "behind" (:state (edge g "o/x" "o/y"))))
+    (is (= "behind" (:state (edge g "o/y" "o/x"))))
+    (is (= [] (:ready g)))))
+
+(deftest ready-is-in-the-graph
+  (let [g (deps/build-graph (chain-rows "v1.0.0" "v1.0.0") "t")]
+    (is (seq (:ready g)))
+    (is (= (:ready g) (deps/ready-edges (:libraries g) (:edges g))))
+    (is (= [:schema :generated_at :orgs :libraries :edges :ready] (keys g)))))

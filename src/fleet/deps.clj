@@ -110,13 +110,14 @@
   "Judge one pin against the library it pins. current: the latest tag, its
   commit, the default branch head, or a commit that contains the latest tag.
   behind: an older tag, or a commit the latest tag is not in (for an untagged
-  library, anything but the head). unknown: a :git/ref, a tag the library does
+  library, anything but the head, or untagged when untagged? says the library
+  is accepted as untagged). unknown: a :git/ref, a tag the library does
   not have, or a commit that could not be compared.
 
   compare is a fn of [repo-id base head] returning GitHub's compare status
   (\"ahead\", \"behind\", \"identical\", \"diverged\") or nil. It is called
   only for a bare sha on a tagged library that matches no tag and not the head."
-  [lib {tag :git/tag sha :git/sha ref :git/ref} compare]
+  [lib {tag :git/tag sha :git/sha ref :git/ref} compare untagged?]
   (let [latest   (:latest lib)
         by-sha   (when sha (some #(when (sha-match? (:sha %) sha) (:name %)) (:tags lib)))
         resolved (or (when (some #(= tag (:name %)) (:tags lib)) tag) by-sha)
@@ -129,7 +130,7 @@
                    (not bare)                                    "unknown"
                    (sha-match? (:sha latest) sha)                "current"
                    (sha-match? (:head lib) sha)                  "current"
-                   (nil? (:tag latest))                          "behind"
+                   (nil? (:tag latest))                          (if untagged? "untagged" "behind")
                    by-sha                                        "behind"
                    :else (case (when compare (compare (:id lib) (:tag latest) sha))
                            ("ahead" "identical") "current"
@@ -140,6 +141,7 @@
 (defn- worst [states]
   (cond (some #{"behind"} states) "behind"
         (some #{"current"} states) "current"
+        (some #{"untagged"} states) "untagged"
         :else "unknown"))
 
 (defn- reachable
@@ -184,13 +186,42 @@
           {:waves waves :cycle (vec (sort (into loopy left)))}
           (recur (into placed ready) (apply disj left ready) (conj waves (vec ready))))))))
 
+(defn- blocked-by
+  "id -> sorted vector of the ids it pins with a behind or unknown pin."
+  [edges]
+  (reduce (fn [m {:keys [from to pins]}]
+            (if (some #(#{"behind" "unknown"} (:state %)) pins)
+              (update m to (fnil conj #{}) from)
+              m))
+          {} edges))
+
+(defn ready-edges
+  "The edges whose behind pins can be bumped now: the dependency has a latest
+  tag, a readable deps.edn and nothing behind or unknown itself. Each is
+  {:from :to :latest {:tag :sha} :pins [behind pins only]}, sorted by [from to]."
+  [libraries edges]
+  (let [by-id (into {} (map (juxt :id identity)) libraries)]
+    (->> edges
+         (keep (fn [{:keys [from to pins]}]
+                 (let [l      (by-id from)
+                       behind (filterv #(= "behind" (:state %)) pins)]
+                   (when (and (seq behind) l
+                              (get-in l [:latest :tag])
+                              (not (:unreadable l))
+                              (empty? (:blocked_by l)))
+                     {:from from :to to :latest (:latest l) :pins behind}))))
+         (sort-by (juxt :from :to))
+         vec)))
+
 (defn build-graph
   "{:schema 1 :generated_at now :orgs [..] :libraries [..] :edges [..]} from
   repo-row maps. Private and archived repositories are left out, as is
   anything they pin. Each library carries its :upstream ids and the :waves
-  and :cycle of its update-plan. opts: :compare, see pin-state."
+  and :cycle of its update-plan, and its :blocked_by ids. The top level lists
+  the :ready edges. opts: :compare, see pin-state; :untagged, a set of library
+  ids accepted as untagged."
   ([rows now] (build-graph rows now {}))
-  ([rows now {:keys [compare]}]
+  ([rows now {:keys [compare untagged] :or {untagged #{}}}]
   (let [rows  (remove #(or (:private %) (:archived %)) rows)
         libs  (mapv (fn [r]
                       (let [form (when (:deps-text r) (read-deps (:deps-text r)))
@@ -224,7 +255,7 @@
                                    :let [dep (some-> (coord-repo k coord) str/lower-case by-id)]
                                    :when (and dep (not= (:id dep) (:id dependent)))]
                                [[(:id dep) (:id dependent)]
-                                (assoc (pin-state dep coord compare) :dep (str k) :path path :file file)])))
+                                (assoc (pin-state dep coord compare (contains? untagged (:id dep))) :dep (str k) :path path :file file)])))
                    (reduce (fn [m [k pin]] (update m k (fnil conj []) pin)) {})
                    (map (fn [[[from to] pins]]
                           {:from from :to to
@@ -233,21 +264,25 @@
                            :state (worst (map :state pins))}))
                    (sort-by (juxt :from :to))
                    vec)
-        g     {:edges edges}]
+        g     {:edges edges}
+        blocked (blocked-by edges)
+        libraries (->> libs
+                       (mapv (fn [l]
+                               (let [{:keys [waves cycle]} (update-plan g (:id l))]
+                                 (-> l
+                                     (dissoc :coords :tags :head)
+                                     (assoc :upstream (vec (sort (upstream g (:id l))))
+                                            :waves waves
+                                            :cycle cycle
+                                            :blocked_by (vec (sort (get blocked (:id l) #{}))))))))
+                       (sort-by :id)
+                       vec)]
     {:schema       1
      :generated_at now
      :orgs         orgs
-     :libraries    (->> libs
-                        (mapv (fn [l]
-                                (let [{:keys [waves cycle]} (update-plan g (:id l))]
-                                  (-> l
-                                      (dissoc :coords :tags :head)
-                                      (assoc :upstream (vec (sort (upstream g (:id l))))
-                                             :waves waves
-                                             :cycle cycle)))))
-                        (sort-by :id)
-                        vec)
-     :edges        edges})))
+     :libraries    libraries
+     :edges        edges
+     :ready        (ready-edges libraries edges)})))
 
 ;;; ---------------------------------------------------------------- fetch
 
@@ -320,8 +355,9 @@
            nil))))
 
 (defn collect
-  "The graph for every organization in orgs, fetched through gh."
-  [gh now]
+  "The graph for every organization in orgs, fetched through gh. opts are
+  build-graph's (:untagged); :compare is set here."
+  [gh now opts]
   (build-graph (mapcat (fn [org] (map #(repo-row org %) (fetch-org gh org))) orgs)
                now
-               {:compare (github-compare gh)}))
+               (assoc opts :compare (github-compare gh))))
