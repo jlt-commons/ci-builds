@@ -655,10 +655,6 @@ release can change the tools' behavior on your machine before it does in CI.
   `repository_dispatch` step in jolt's release workflow would make it
   immediate. That is a request to jolt's maintainer, since jolt is a different
   organization where we are read-only.
-- Two demos are excluded. `raylib-jolt-demo` and `raylib-ios-demo` wait on
-  the jlt-commons-ci App installation, because until they are installed they
-  fail at dispatch and would open a false issue. They show under "Not in the
-  fleet yet". `fleet.json` lists the other exclusions.
 - A repository without a `jolt-version` input cannot join. It is listed as
   "Not in the fleet yet" until its `ci.yml` takes one.
 - A stale nightly drops the nightly row. Past 48 hours the canary stops

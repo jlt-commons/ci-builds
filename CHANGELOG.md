@@ -16,6 +16,8 @@ when it merges, and a tag moves that section under its version number.
 ### Changed
 
 - The bump sweep runs yeesun 736c62d, which adds `--tag-bare-shas` for the pins lane (jlt-commons/yeesun#5).
+- `raylib-jolt-demo` and `raylib-ios-demo` join `projects` now that the jlt-commons-ci App is installed on them.
+- `ripple` takes in 14 more dependents: aws-api-jolt, clj-to-ys, dodeca, glimmer-bui, glitter-core, graviton, jolt-kimi-plugin, jolt-metrics, jolt-nrepl-mcp, lev, overseer, slipstream, uikit-demo and upbge-jolt.
 
 ## 0.2.0 (2026-12-09)
 
