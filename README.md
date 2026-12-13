@@ -322,11 +322,13 @@ pull request.
 
 A missing or unreadable previous `deps.json` makes a run plan every repo once.
 
-A repo that only ripple touches can get stuck on the pins lane: if its pins
-pull request was closed, or yeesun can't tag the pin, the plan keeps choosing
-the pins lane and its deps edges wait. Delete the `antq/pins` branch to
-re-enable the lane, or add the `:git/tag` by hand. The run log warns when this
-happens.
+A repo that only ripple touches can get stuck on the pins lane. Its pins pull
+request may have been closed, the repo may lack the `bump review` ruleset, or
+yeesun may be unable to tag the pin. Whatever the cause, the plan keeps choosing
+the pins lane and the repo's deps edges wait. The run log warns when this
+happens, and its advice depends on the cause. For a closed pull request it says
+to delete the `antq/pins` branch, and for a missing ruleset it points at step 1
+of the opt-in above. Adding the `:git/tag` by hand always works.
 
 ### automerge
 

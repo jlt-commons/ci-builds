@@ -561,6 +561,23 @@
    :work-dir  (or (not-empty (get env "RUNNER_TEMP")) (str (fs/create-temp-dir)))
    :dry-run?  (not= "false" (get env "DRY_RUN"))})
 
+(defn- pins-stall-hint
+  "What to do about a stalled ripple pins lane, given the lane's skip reason
+  (nil when yeesun found nothing to tag)."
+  [reason]
+  (cond
+    (nil? reason)
+    "Add the :git/tag by hand."
+
+    (= reason bump/skip-no-rule)
+    "Add the bump review ruleset to its default branch (README, \"To opt a project in\", step 1)."
+
+    (str/includes? reason "closed without merging")
+    "Delete antq/pins to re-enable the lane, or add the :git/tag by hand."
+
+    :else
+    "Fix the cause above, or add the :git/tag by hand."))
+
 (defn bump-main
   "fleet:bump <repo>: run one repository through the lanes of the bump sweep
   named by LANES (default jolt,deps; pins is the third), in the order given,
@@ -624,8 +641,7 @@
                                       (#{:skipped :no-change} (:outcome res)))
                              (err (str "::warning::ripple " repo ": the pins lane can't proceed ("
                                        (or (:reason res) "nothing to tag")
-                                       "), so its deps edges wait. Delete antq/pins to re-enable it,"
-                                       " or add the :git/tag by hand.")))
+                                       "), so its deps edges wait. " (pins-stall-hint (:reason res)))))
                            (binding [*out* out] (println (json/generate-string res))))
                          (if (some #(= :failed (:outcome %)) results) 1 0))))))))))
 

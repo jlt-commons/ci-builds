@@ -412,7 +412,7 @@
   (let [{:keys [exit out err]} (apply p/sh {:dir dir :env env} args)]
     {:exit exit :out out :err err}))
 
-(def ^:private skip-no-rule
+(def skip-no-rule
   "default branch has no ruleset requiring an approving review that is re-required on push")
 
 (defn- finish!
