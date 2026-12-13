@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/49051587491",
-  "generated_at" : "2026-12-13T01:32:40Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/49124787001",
+  "generated_at" : "2026-12-13T14:59:44Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.34"
@@ -275,6 +275,25 @@
   }, {
     "cells" : {
       "latest" : {
+        "result" : "not-run"
+      },
+      "nightly" : {
+        "result" : "not-run"
+      },
+      "pin" : {
+        "failed_step" : null,
+        "finished_at" : "2026-11-05T15:22:44Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/raylib-ios-demo/actions/runs/42053797566",
+        "version" : "0.8.24"
+      }
+    },
+    "name" : "raylib-ios-demo",
+    "pin" : "0.8.24"
+  }, {
+    "cells" : {
+      "latest" : {
         "failed_step" : null,
         "finished_at" : "2026-12-08T08:43:14Z",
         "installed" : "0.8.34",
@@ -301,6 +320,25 @@
     },
     "name" : "raylib-jlt",
     "pin" : "0.8.34"
+  }, {
+    "cells" : {
+      "latest" : {
+        "result" : "not-run"
+      },
+      "nightly" : {
+        "result" : "not-run"
+      },
+      "pin" : {
+        "failed_step" : null,
+        "finished_at" : "2026-12-06T03:32:12Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/raylib-jolt-demo/actions/runs/47603623320",
+        "version" : "0.8.24"
+      }
+    },
+    "name" : "raylib-jolt-demo",
+    "pin" : "0.8.24"
   } ],
   "schema" : 1,
   "uncovered" : [ {
@@ -350,7 +388,7 @@
     "reason" : "no ci.yml"
   }, {
     "name" : "aws-api-jolt",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "writ",
     "reason" : "ci.yml has no jolt-version input"
@@ -360,12 +398,6 @@
   }, {
     "name" : "graviton",
     "reason" : "no ci.yml"
-  }, {
-    "name" : "raylib-jolt-demo",
-    "reason" : "excluded: waiting on the jlt-commons-ci App installation"
-  }, {
-    "name" : "raylib-ios-demo",
-    "reason" : "excluded: waiting on the jlt-commons-ci App installation"
   }, {
     "name" : "plumeria",
     "reason" : "ready, not yet in fleet.json"

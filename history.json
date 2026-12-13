@@ -4580,6 +4580,13 @@
       "nightly" : [ ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-06T03:32:12Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/raylib-jolt-demo/actions/runs/47603623320",
+        "version" : "0.8.24"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-11-08T13:03:40Z",
         "installed" : null,
         "result" : "pass",
