@@ -391,6 +391,13 @@
       } ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-13T00:51:31Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/49047874625",
+        "version" : "0.8.34"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-12-11T09:57:40Z",
         "installed" : null,
         "result" : "pass",
@@ -1732,6 +1739,13 @@
       } ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-12T13:53:25Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/glitter/actions/runs/48982119238",
+        "version" : "0.8.34"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-12-08T11:50:05Z",
         "installed" : null,
         "result" : "pass",
@@ -2200,6 +2214,13 @@
       } ],
       "pin" : [ {
         "failed_step" : null,
+        "finished_at" : "2026-12-12T14:09:01Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/48983604838",
+        "version" : "0.8.34"
+      }, {
+        "failed_step" : null,
         "finished_at" : "2026-12-08T23:48:23Z",
         "installed" : null,
         "result" : "pass",
@@ -2667,6 +2688,13 @@
         "version" : "nightly"
       } ],
       "pin" : [ {
+        "failed_step" : null,
+        "finished_at" : "2026-12-12T13:54:35Z",
+        "installed" : null,
+        "result" : "pass",
+        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/48982263846",
+        "version" : "0.8.34"
+      }, {
         "failed_step" : null,
         "finished_at" : "2026-12-09T04:38:28Z",
         "installed" : null,

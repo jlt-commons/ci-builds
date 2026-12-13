@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/48957708795",
-  "generated_at" : "2026-12-12T09:27:27Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/49051587491",
+  "generated_at" : "2026-12-13T01:32:40Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.34"
@@ -31,10 +31,10 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-11T09:57:40Z",
+        "finished_at" : "2026-12-13T00:51:31Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/48758971181",
+        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/49047874625",
         "version" : "0.8.34"
       }
     },
@@ -118,10 +118,10 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-08T11:50:05Z",
+        "finished_at" : "2026-12-12T13:53:25Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter/actions/runs/48053395237",
+        "run_url" : "https://github.com/jlt-commons/glitter/actions/runs/48982119238",
         "version" : "0.8.34"
       }
     },
@@ -147,10 +147,10 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-08T23:48:23Z",
+        "finished_at" : "2026-12-12T14:09:01Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/48190036752",
+        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/48983604838",
         "version" : "0.8.34"
       }
     },
@@ -176,10 +176,10 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-09T04:38:28Z",
+        "finished_at" : "2026-12-12T13:54:35Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/48229909208",
+        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/48982263846",
         "version" : "0.8.34"
       }
     },
