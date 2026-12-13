@@ -1177,12 +1177,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.20",
-      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
-      "state" : "behind",
-      "tag" : "v0.0.20"
+      "resolved" : "v0.0.21",
+      "sha" : "f5f94685c510076594c17f39b8c51d652b0837d8",
+      "state" : "current",
+      "tag" : "v0.0.21"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/docs-engine"
   }, {
     "dep" : "jolt-lang/time",
@@ -1276,12 +1276,12 @@
       "file" : "deps.edn",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.0.20",
-      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
-      "state" : "behind",
-      "tag" : "v0.0.20"
+      "resolved" : "v0.0.21",
+      "sha" : "f5f94685c510076594c17f39b8c51d652b0837d8",
+      "state" : "current",
+      "tag" : "v0.0.21"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/plumeria"
   }, {
     "dep" : "io.github.jolt-lang/time",
@@ -1309,7 +1309,7 @@
       "resolved" : "v0.0.20",
       "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
       "state" : "behind",
-      "tag" : null
+      "tag" : "v0.0.20"
     } ],
     "state" : "behind",
     "to" : "jlt-commons/yyjson-jolt"
@@ -1449,7 +1449,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-13T00:47:20Z",
+  "generated_at" : "2026-12-13T02:48:45Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1596,7 +1596,7 @@
     "waves" : [ [ "jolt-lang/glimmer-cui" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jolt-lang/time" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/docs-engine.git",
@@ -2154,14 +2154,14 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/jolt-metrics", "jolt-lang/time" ],
+    "blocked_by" : [ "jlt-commons/jolt-metrics" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/plumeria.git",
     "has_deps" : true,
     "id" : "jlt-commons/plumeria",
     "latest" : {
-      "sha" : "9076abef92cebdd54d27f7e1f5bd817ad8a90c1b",
+      "sha" : "4e0ab6ec03301bf3238ddf934c4591dfc7ea1805",
       "tag" : null
     },
     "name" : "plumeria",
@@ -2359,7 +2359,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/upbge-jolt",
     "latest" : {
-      "sha" : "66ac71dfffeba8dc48dcf672b46131a310a70b23",
+      "sha" : "d68faf1722bd2539b4a2910a1a22f5198cccae0b",
       "tag" : null
     },
     "name" : "upbge-jolt",
@@ -2413,7 +2413,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/yyjson-jolt",
     "latest" : {
-      "sha" : "3af95216260c21827144e9494327e1f35cc47c55",
+      "sha" : "df01eb8152d539e1569688302060feb461fd5d76",
       "tag" : null
     },
     "name" : "yyjson-jolt",
@@ -3402,23 +3402,6 @@
       "tag" : "v0.0.21"
     },
     "pins" : [ {
-      "dep" : "io.github.jolt-lang/time",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.0.20",
-      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
-      "state" : "behind",
-      "tag" : "v0.0.20"
-    } ],
-    "to" : "jlt-commons/docs-engine"
-  }, {
-    "from" : "jolt-lang/time",
-    "latest" : {
-      "sha" : "f5f94685c510076594c17f39b8c51d652b0837d8",
-      "tag" : "v0.0.21"
-    },
-    "pins" : [ {
       "dep" : "jolt-lang/time",
       "file" : "deps.edn",
       "path" : [ "aliases", "test", "extra-deps" ],
@@ -3470,23 +3453,6 @@
       "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
       "state" : "behind",
       "tag" : "v0.0.20"
-    } ],
-    "to" : "jlt-commons/plumeria"
-  }, {
-    "from" : "jolt-lang/time",
-    "latest" : {
-      "sha" : "f5f94685c510076594c17f39b8c51d652b0837d8",
-      "tag" : "v0.0.21"
-    },
-    "pins" : [ {
-      "dep" : "io.github.jolt-lang/time",
-      "file" : "deps.edn",
-      "path" : [ "aliases", "test", "extra-deps" ],
-      "ref" : null,
-      "resolved" : "v0.0.20",
-      "sha" : "e8940a9dd19391fedc85149f74f91d6850940ada",
-      "state" : "behind",
-      "tag" : null
     } ],
     "to" : "jlt-commons/yyjson-jolt"
   }, {
