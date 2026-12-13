@@ -17,6 +17,7 @@ when it merges, and a tag moves that section under its version number.
 
 - The bump sweep runs yeesun 736c62d, which adds `--tag-bare-shas` for the pins lane (jlt-commons/yeesun#5).
 - jolt-lang/time v0.0.20 → v0.0.21.
+- The ripple pins-stall warning gives advice that fits its cause: delete `antq/pins` only when its pull request was closed unmerged, add the `bump review` ruleset when that is missing, and otherwise add the `:git/tag` by hand.
 - `raylib-jolt-demo` and `raylib-ios-demo` join `projects` now that the jlt-commons-ci App is installed on them.
 - `ripple` takes in 14 more dependents: aws-api-jolt, clj-to-ys, dodeca, glimmer-bui, glitter-core, graviton, jolt-kimi-plugin, jolt-metrics, jolt-nrepl-mcp, lev, overseer, slipstream, uikit-demo and upbge-jolt.
 

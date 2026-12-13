@@ -769,10 +769,19 @@
 
 (deftest bump-main-ripple-pins-stall-warns-test
   (let [g (rgraph (redge "jlt-commons/b" [(rpin :tag nil :resolved "v0.1.0")]))]
-    (let [r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :skipped :reason "PR closed"})]
-      (is (str/includes? (:err r) "::warning::ripple b: the pins lane can't proceed (PR closed), so its deps edges wait. Delete antq/pins to re-enable it, or add the :git/tag by hand.")))
+    (let [reason "bump PR #3 was closed without merging; delete antq/pins to re-enable"
+          r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :skipped :reason reason})]
+      (is (str/includes? (:err r) (str "::warning::ripple b: the pins lane can't proceed (" reason "), so its deps edges wait. Delete antq/pins to re-enable the lane, or add the :git/tag by hand."))))
+    (testing "a missing ruleset points at the ruleset, not at antq/pins"
+      (let [r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :skipped :reason bump/skip-no-rule})]
+        (is (str/includes? (:err r) (str "::warning::ripple b: the pins lane can't proceed (" bump/skip-no-rule "), so its deps edges wait. Add the bump review ruleset to its default branch")))
+        (is (not (str/includes? (:err r) "Delete antq/pins")))))
+    (testing "any other reason gets the generic advice"
+      (let [r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :skipped :reason "repo is archived"})]
+        (is (str/includes? (:err r) "(repo is archived), so its deps edges wait. Fix the cause above, or add the :git/tag by hand."))
+        (is (not (str/includes? (:err r) "Delete antq/pins")))))
     (let [r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :no-change :reason nil})]
-      (is (str/includes? (:err r) "::warning::ripple b: the pins lane can't proceed (nothing to tag), so its deps edges wait.")))
+      (is (str/includes? (:err r) "::warning::ripple b: the pins lane can't proceed (nothing to tag), so its deps edges wait. Add the :git/tag by hand.")))
     (let [r (run-bump ["b"] (ripple-bump-env g) {:repo "b" :outcome :opened :reason nil})]
       (is (not (str/includes? (:err r) "pins lane can't proceed"))))
     (let [r (run-bump ["b"] (ripple-bump-env (rgraph (redge "jlt-commons/b")))
