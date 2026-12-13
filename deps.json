@@ -128,11 +128,11 @@
       "path" : [ "deps" ],
       "ref" : null,
       "resolved" : null,
-      "sha" : "111fae05f30ea0c4f6b13945d9505901649abc6d",
-      "state" : "behind",
+      "sha" : "95e76f3b63ad4645253f5c7a645d338e9cb1b4e5",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/clj-to-ys"
   }, {
     "dep" : "io.github.jlt-commons/jolt-claude-plugin",
@@ -1449,7 +1449,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-12T14:08:48Z",
+  "generated_at" : "2026-12-13T00:47:20Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1560,14 +1560,14 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/instaparse" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/clj-to-ys.git",
     "has_deps" : true,
     "id" : "jlt-commons/clj-to-ys",
     "latest" : {
-      "sha" : "6cb7a7f2fe75591849e221934f18c4f4972d2e1c",
+      "sha" : "559c7d48244ce33641e7d65a7c52ccec333db813",
       "tag" : null
     },
     "name" : "clj-to-ys",
@@ -2611,8 +2611,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-cui",
     "latest" : {
-      "sha" : "5abb8423e3f872717d773baaca3f36230fb3a435",
-      "tag" : null
+      "sha" : "abd514d371b1b64fed74341acab139a5562eca1b",
+      "tag" : "v0.1.0"
     },
     "name" : "glimmer-cui",
     "org" : "jolt-lang",
@@ -3071,23 +3071,6 @@
       "tag" : null
     } ],
     "to" : "jlt-commons/upbge-jolt"
-  }, {
-    "from" : "jlt-commons/instaparse",
-    "latest" : {
-      "sha" : "d01804ea68657fd947936ead6774fc0cc3b13f04",
-      "tag" : "v1.5.1"
-    },
-    "pins" : [ {
-      "dep" : "io.github.jlt-commons/instaparse",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : null,
-      "sha" : "111fae05f30ea0c4f6b13945d9505901649abc6d",
-      "state" : "behind",
-      "tag" : null
-    } ],
-    "to" : "jlt-commons/clj-to-ys"
   }, {
     "from" : "jlt-commons/writ",
     "latest" : {
