@@ -22,12 +22,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : null,
-      "sha" : "db4d72d12af7c961d40c70be924e03cfe2d6c959",
-      "state" : "behind",
+      "resolved" : "v0.1.6",
+      "sha" : "99c054bc6c7d093680820f4cc1c29f26388e00b6",
+      "state" : "current",
       "tag" : null
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/upbge-jolt"
   }, {
     "dep" : "io.github.jlt-commons/ensemble",
@@ -1063,12 +1063,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.4.1",
-      "sha" : "51c2572",
-      "state" : "behind",
-      "tag" : "v0.4.1"
+      "resolved" : "v0.4.6",
+      "sha" : "29c92b7",
+      "state" : "current",
+      "tag" : "v0.4.6"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/upbge-jolt"
   }, {
     "dep" : "io.github.jolt-lang/ring-chez-adapter",
@@ -1449,7 +1449,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-13T02:48:45Z",
+  "generated_at" : "2026-12-13T03:15:31Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -2352,14 +2352,14 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/ebb", "jlt-commons/jolt-metrics", "jolt-lang/nrepl" ],
+    "blocked_by" : [ "jlt-commons/jolt-metrics" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/upbge-jolt.git",
     "has_deps" : true,
     "id" : "jlt-commons/upbge-jolt",
     "latest" : {
-      "sha" : "d68faf1722bd2539b4a2910a1a22f5198cccae0b",
+      "sha" : "f56231f358f4f482c281d440511d6f6d01b44444",
       "tag" : null
     },
     "name" : "upbge-jolt",
@@ -3055,23 +3055,6 @@
   } ],
   "orgs" : [ "jlt-commons", "jolt-lang" ],
   "ready" : [ {
-    "from" : "jlt-commons/ebb",
-    "latest" : {
-      "sha" : "99c054bc6c7d093680820f4cc1c29f26388e00b6",
-      "tag" : "v0.1.6"
-    },
-    "pins" : [ {
-      "dep" : "jlt-commons/ebb",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : null,
-      "sha" : "db4d72d12af7c961d40c70be924e03cfe2d6c959",
-      "state" : "behind",
-      "tag" : null
-    } ],
-    "to" : "jlt-commons/upbge-jolt"
-  }, {
     "from" : "jlt-commons/writ",
     "latest" : {
       "sha" : "c59f0cf4ca81005f3b184fcef7fd151c611d9ebd",
@@ -3344,23 +3327,6 @@
       "tag" : "v0.4.0"
     } ],
     "to" : "jlt-commons/slipstream"
-  }, {
-    "from" : "jolt-lang/nrepl",
-    "latest" : {
-      "sha" : "29c92b7a30824230cb7930064a50a4fb89490db7",
-      "tag" : "v0.4.6"
-    },
-    "pins" : [ {
-      "dep" : "jolt-lang/nrepl",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.4.1",
-      "sha" : "51c2572",
-      "state" : "behind",
-      "tag" : "v0.4.1"
-    } ],
-    "to" : "jlt-commons/upbge-jolt"
   }, {
     "from" : "jolt-lang/time",
     "latest" : {
