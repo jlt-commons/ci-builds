@@ -232,10 +232,10 @@
       "file" : "deps.edn",
       "path" : [ "aliases", "metrics", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.8.4",
-      "sha" : "a0987c7ffaed0058a606ee71981aa489705010fb",
+      "resolved" : "v0.9.0",
+      "sha" : "115a84112afa2ad55a24dce0708383856fbe1061",
       "state" : "current",
-      "tag" : "v0.8.4"
+      "tag" : "v0.9.0"
     } ],
     "state" : "current",
     "to" : "jolt-lang/crypto"
@@ -1449,7 +1449,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-13T18:22:45Z",
+  "generated_at" : "2026-12-14T08:14:18Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1963,8 +1963,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/jolt-metrics",
     "latest" : {
-      "sha" : "a0987c7ffaed0058a606ee71981aa489705010fb",
-      "tag" : "v0.8.4"
+      "sha" : "115a84112afa2ad55a24dce0708383856fbe1061",
+      "tag" : "v0.9.0"
     },
     "name" : "jolt-metrics",
     "org" : "jlt-commons",
@@ -2845,7 +2845,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt-lang.github.io",
     "latest" : {
-      "sha" : "6ae9751daaeb8fbe73e4ce0ccb1614dd6c873f63",
+      "sha" : "f5478e5e7f87c0233ce2fd11f19ee69fa8a5be07",
       "tag" : null
     },
     "name" : "jolt-lang.github.io",
