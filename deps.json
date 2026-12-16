@@ -1449,7 +1449,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-16T01:30:04Z",
+  "generated_at" : "2026-12-16T12:51:39Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1585,7 +1585,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/cui-jolt",
     "latest" : {
-      "sha" : "6cc70fe6cd180627fba77ae7a46413b0cc46c366",
+      "sha" : "7571645d44a7424b88f9ca28412159cd2898caeb",
       "tag" : null
     },
     "name" : "cui-jolt",
