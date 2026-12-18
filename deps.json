@@ -799,12 +799,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.13",
-      "sha" : "4763b4682002e9233822fccff74b8d295e3c3ad8",
-      "state" : "behind",
-      "tag" : "v0.1.13"
+      "resolved" : "v0.1.14",
+      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
+      "state" : "current",
+      "tag" : "v0.1.14"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/overseer"
   }, {
     "dep" : "jolt-lang/http-client",
@@ -1108,12 +1108,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.13.1",
-      "sha" : "6e9f97ff1ba77bf0414fb7025c848523349ca03e",
-      "state" : "behind",
-      "tag" : "v0.13.1"
+      "resolved" : "v0.13.2",
+      "sha" : "f284f7a98ea7cb9ee9728bdb3e5022f329be4dcd",
+      "state" : "current",
+      "tag" : "v0.13.2"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/overseer"
   }, {
     "dep" : "io.github.jolt-lang/ring-chez-adapter",
@@ -1464,7 +1464,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-18T14:21:16Z",
+  "generated_at" : "2026-12-18T19:14:04Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -2151,7 +2151,7 @@
     "waves" : [ [ "jlt-commons/glitter-core" ], [ "jlt-commons/glitter", "jlt-commons/glitter-uikit" ], [ "jlt-commons/glitter-gl", "jlt-commons/uikit-demo" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/jolt-metrics", "jlt-commons/writ", "jolt-lang/http-client", "jolt-lang/ring-chez-adapter" ],
+    "blocked_by" : [ "jlt-commons/jolt-metrics", "jlt-commons/writ" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/overseer.git",
@@ -3357,23 +3357,6 @@
       "resolved" : "v0.1.13",
       "sha" : "4763b4682002e9233822fccff74b8d295e3c3ad8",
       "state" : "behind",
-      "tag" : "v0.1.13"
-    } ],
-    "to" : "jlt-commons/overseer"
-  }, {
-    "from" : "jolt-lang/http-client",
-    "latest" : {
-      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
-      "tag" : "v0.1.14"
-    },
-    "pins" : [ {
-      "dep" : "jolt-lang/http-client",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.1.13",
-      "sha" : "4763b4682002e9233822fccff74b8d295e3c3ad8",
-      "state" : "behind",
       "tag" : null
     } ],
     "to" : "jlt-commons/uikit-demo"
@@ -3428,23 +3411,6 @@
       "tag" : "v0.13.1"
     } ],
     "to" : "jlt-commons/lev"
-  }, {
-    "from" : "jolt-lang/ring-chez-adapter",
-    "latest" : {
-      "sha" : "f284f7a98ea7cb9ee9728bdb3e5022f329be4dcd",
-      "tag" : "v0.13.2"
-    },
-    "pins" : [ {
-      "dep" : "jolt-lang/ring-chez-adapter",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.13.1",
-      "sha" : "6e9f97ff1ba77bf0414fb7025c848523349ca03e",
-      "state" : "behind",
-      "tag" : "v0.13.1"
-    } ],
-    "to" : "jlt-commons/overseer"
   }, {
     "from" : "jolt-lang/ring-chez-adapter",
     "latest" : {
