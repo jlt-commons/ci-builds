@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/50498391711",
-  "generated_at" : "2026-12-19T14:46:16Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/50525495784",
+  "generated_at" : "2026-12-19T19:09:13Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.35"
@@ -15,18 +15,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:24:25Z",
+        "finished_at" : "2026-12-19T18:47:45Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/50498484726",
+        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/50525608784",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:35:37Z",
+        "finished_at" : "2026-12-19T18:58:39Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/50499600836",
+        "run_url" : "https://github.com/jlt-commons/docs-engine/actions/runs/50526749059",
         "version" : "nightly"
       },
       "pin" : {
@@ -44,18 +44,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:34:01Z",
+        "finished_at" : "2026-12-19T18:57:23Z",
         "installed" : null,
         "result" : "not-run",
-        "run_url" : "https://github.com/jlt-commons/ebb/actions/runs/50498482101",
+        "run_url" : "https://github.com/jlt-commons/ebb/actions/runs/50525605987",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:45:35Z",
+        "finished_at" : "2026-12-19T19:08:47Z",
         "installed" : null,
         "result" : "not-run",
-        "run_url" : "https://github.com/jlt-commons/ebb/actions/runs/50499598169",
+        "run_url" : "https://github.com/jlt-commons/ebb/actions/runs/50526746236",
         "version" : "nightly"
       },
       "pin" : {
@@ -73,18 +73,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:25:53Z",
+        "finished_at" : "2026-12-19T18:50:14Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/ensemble/actions/runs/50498479359",
+        "run_url" : "https://github.com/jlt-commons/ensemble/actions/runs/50525603146",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:37:46Z",
+        "finished_at" : "2026-12-19T19:00:55Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/ensemble/actions/runs/50499595539",
+        "run_url" : "https://github.com/jlt-commons/ensemble/actions/runs/50526743424",
         "version" : "nightly"
       },
       "pin" : {
@@ -102,18 +102,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:24:18Z",
+        "finished_at" : "2026-12-19T18:47:37Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter/actions/runs/50498460947",
+        "run_url" : "https://github.com/jlt-commons/glitter/actions/runs/50525581926",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:35:59Z",
+        "finished_at" : "2026-12-19T18:59:01Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter/actions/runs/50499577361",
+        "run_url" : "https://github.com/jlt-commons/glitter/actions/runs/50526723764",
         "version" : "nightly"
       },
       "pin" : {
@@ -131,18 +131,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:24:47Z",
+        "finished_at" : "2026-12-19T18:47:39Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/50498463718",
+        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/50525585230",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:35:34Z",
+        "finished_at" : "2026-12-19T18:59:28Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/50499580080",
+        "run_url" : "https://github.com/jlt-commons/glitter-gl/actions/runs/50526726674",
         "version" : "nightly"
       },
       "pin" : {
@@ -160,18 +160,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:24:20Z",
+        "finished_at" : "2026-12-19T18:47:41Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/50498466639",
+        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/50525588166",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:35:09Z",
+        "finished_at" : "2026-12-19T18:58:35Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/50499582586",
+        "run_url" : "https://github.com/jlt-commons/glitter-uikit/actions/runs/50526729457",
         "version" : "nightly"
       },
       "pin" : {
@@ -189,18 +189,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:24:21Z",
+        "finished_at" : "2026-12-19T18:47:42Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raygui-jlt/actions/runs/50498469155",
+        "run_url" : "https://github.com/jlt-commons/raygui-jlt/actions/runs/50525591371",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:36:00Z",
+        "finished_at" : "2026-12-19T18:59:03Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raygui-jlt/actions/runs/50499585360",
+        "run_url" : "https://github.com/jlt-commons/raygui-jlt/actions/runs/50526732243",
         "version" : "nightly"
       },
       "pin" : {
@@ -218,18 +218,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:23:56Z",
+        "finished_at" : "2026-12-19T18:47:15Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-android/actions/runs/50498477006",
+        "run_url" : "https://github.com/jlt-commons/raylib-android/actions/runs/50525600139",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:35:11Z",
+        "finished_at" : "2026-12-19T18:58:38Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-android/actions/runs/50499593362",
+        "run_url" : "https://github.com/jlt-commons/raylib-android/actions/runs/50526740232",
         "version" : "nightly"
       },
       "pin" : {
@@ -247,18 +247,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:24:24Z",
+        "finished_at" : "2026-12-19T18:47:44Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-ios/actions/runs/50498474213",
+        "run_url" : "https://github.com/jlt-commons/raylib-ios/actions/runs/50525597230",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:35:36Z",
+        "finished_at" : "2026-12-19T18:59:05Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-ios/actions/runs/50499590891",
+        "run_url" : "https://github.com/jlt-commons/raylib-ios/actions/runs/50526737270",
         "version" : "nightly"
       },
       "pin" : {
@@ -276,18 +276,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:26:56Z",
+        "finished_at" : "2026-12-19T18:50:16Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-ios-demo/actions/runs/50498489762",
+        "run_url" : "https://github.com/jlt-commons/raylib-ios-demo/actions/runs/50525614271",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:37:48Z",
+        "finished_at" : "2026-12-19T19:01:18Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-ios-demo/actions/runs/50499606131",
+        "run_url" : "https://github.com/jlt-commons/raylib-ios-demo/actions/runs/50526754556",
         "version" : "nightly"
       },
       "pin" : {
@@ -305,18 +305,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:24:49Z",
+        "finished_at" : "2026-12-19T18:48:07Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-jlt/actions/runs/50498471671",
+        "run_url" : "https://github.com/jlt-commons/raylib-jlt/actions/runs/50525594303",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:36:01Z",
+        "finished_at" : "2026-12-19T18:59:29Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-jlt/actions/runs/50499587930",
+        "run_url" : "https://github.com/jlt-commons/raylib-jlt/actions/runs/50526734875",
         "version" : "nightly"
       },
       "pin" : {
@@ -334,18 +334,18 @@
     "cells" : {
       "latest" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:24:50Z",
+        "finished_at" : "2026-12-19T18:48:29Z",
         "installed" : "0.8.35",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-jolt-demo/actions/runs/50498487272",
+        "run_url" : "https://github.com/jlt-commons/raylib-jolt-demo/actions/runs/50525611533",
         "version" : "0.8.35"
       },
       "nightly" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-19T14:36:02Z",
+        "finished_at" : "2026-12-19T18:59:31Z",
         "installed" : "0.8.35-32-ge8abad01f",
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/raylib-jolt-demo/actions/runs/50499603489",
+        "run_url" : "https://github.com/jlt-commons/raylib-jolt-demo/actions/runs/50526751780",
         "version" : "nightly"
       },
       "pin" : {
