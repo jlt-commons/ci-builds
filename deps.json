@@ -1464,7 +1464,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-20T18:47:23Z",
+  "generated_at" : "2026-12-21T02:36:12Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -2878,7 +2878,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt-lang.github.io",
     "latest" : {
-      "sha" : "ebe5c5f52e1281dfdfc725791f5b7fd70fd614b9",
+      "sha" : "c35fa7aa487f2b0424980a6559b4b18554f04608",
       "tag" : null
     },
     "name" : "jolt-lang.github.io",
