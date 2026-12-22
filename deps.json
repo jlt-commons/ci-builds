@@ -1464,7 +1464,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-22T09:29:39Z",
+  "generated_at" : "2026-12-22T22:24:49Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -2572,7 +2572,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/examples",
     "latest" : {
-      "sha" : "647ddb1c4a0a693991cc4ab3ac3fc30d542f027f",
+      "sha" : "6c52d9710dafd8951f1b8f59c0ef304d428e53d0",
       "tag" : null
     },
     "name" : "examples",
