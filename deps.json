@@ -550,12 +550,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.3",
-      "sha" : "d5e1a3933a4fb2a67c9027f482132a53fda7eeed",
-      "state" : "behind",
-      "tag" : "v0.2.3"
+      "resolved" : "v0.2.5",
+      "sha" : "ac80cf5ba3a08a6bfbe0d459a843a55ed7b2b025",
+      "state" : "current",
+      "tag" : "v0.2.5"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/slipstream"
   }, {
     "dep" : "jolt-lang/glimmer",
@@ -1207,21 +1207,21 @@
       "file" : "deps.edn",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.0.24",
-      "sha" : "0bbbbe640ef3694859d9c569da0decf6290738df",
-      "state" : "behind",
-      "tag" : "v0.0.24"
+      "resolved" : "v0.0.25",
+      "sha" : "126d9b9dcc2fad104f83d11a445585b28c58be0d",
+      "state" : "current",
+      "tag" : "v0.0.25"
     }, {
       "dep" : "jolt-lang/time",
       "file" : "deps.edn",
       "path" : [ "aliases", "writ", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.0.24",
-      "sha" : "0bbbbe640ef3694859d9c569da0decf6290738df",
-      "state" : "behind",
-      "tag" : "v0.0.24"
+      "resolved" : "v0.0.25",
+      "sha" : "126d9b9dcc2fad104f83d11a445585b28c58be0d",
+      "state" : "current",
+      "tag" : "v0.0.25"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/dodeca"
   }, {
     "dep" : "io.github.jolt-lang/time",
@@ -1261,12 +1261,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.24",
-      "sha" : "0bbbbe640ef3694859d9c569da0decf6290738df",
-      "state" : "behind",
-      "tag" : "v0.0.24"
+      "resolved" : "v0.0.25",
+      "sha" : "126d9b9dcc2fad104f83d11a445585b28c58be0d",
+      "state" : "current",
+      "tag" : "v0.0.25"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/jolt-kimi-plugin"
   }, {
     "dep" : "jolt-lang/time",
@@ -1464,7 +1464,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-24T17:54:57Z",
+  "generated_at" : "2026-12-24T23:13:07Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1629,7 +1629,7 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/writ", "jolt-lang/time" ],
+    "blocked_by" : [ "jlt-commons/writ" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/dodeca.git",
@@ -1935,14 +1935,14 @@
     "waves" : [ [ "jlt-commons/jolt-kimi-plugin" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jolt-lang/time" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/jolt-kimi-plugin.git",
     "has_deps" : true,
     "id" : "jlt-commons/jolt-kimi-plugin",
     "latest" : {
-      "sha" : "638d2c4a5ba38f248d60fc87403184b865b8f0a9",
+      "sha" : "aa7a6eb4ad433d14fbbb8aaadefef7c67fc6489a",
       "tag" : null
     },
     "name" : "jolt-kimi-plugin",
@@ -2313,7 +2313,7 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jolt-lang/glimmer" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/slipstream.git",
@@ -3320,23 +3320,6 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.2.3",
-      "sha" : "d5e1a3933a4fb2a67c9027f482132a53fda7eeed",
-      "state" : "behind",
-      "tag" : "v0.2.3"
-    } ],
-    "to" : "jlt-commons/slipstream"
-  }, {
-    "from" : "jolt-lang/glimmer",
-    "latest" : {
-      "sha" : "ac80cf5ba3a08a6bfbe0d459a843a55ed7b2b025",
-      "tag" : "v0.2.5"
-    },
-    "pins" : [ {
-      "dep" : "jolt-lang/glimmer",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
       "resolved" : "v0.1.8",
       "sha" : "7f00d14d1b3c6239638d03780006c4a76fca379f",
       "state" : "behind",
@@ -3520,32 +3503,6 @@
       "tag" : "v0.0.25"
     },
     "pins" : [ {
-      "dep" : "jolt-lang/time",
-      "file" : "deps.edn",
-      "path" : [ "aliases", "test", "extra-deps" ],
-      "ref" : null,
-      "resolved" : "v0.0.24",
-      "sha" : "0bbbbe640ef3694859d9c569da0decf6290738df",
-      "state" : "behind",
-      "tag" : "v0.0.24"
-    }, {
-      "dep" : "jolt-lang/time",
-      "file" : "deps.edn",
-      "path" : [ "aliases", "writ", "extra-deps" ],
-      "ref" : null,
-      "resolved" : "v0.0.24",
-      "sha" : "0bbbbe640ef3694859d9c569da0decf6290738df",
-      "state" : "behind",
-      "tag" : "v0.0.24"
-    } ],
-    "to" : "jlt-commons/dodeca"
-  }, {
-    "from" : "jolt-lang/time",
-    "latest" : {
-      "sha" : "126d9b9dcc2fad104f83d11a445585b28c58be0d",
-      "tag" : "v0.0.25"
-    },
-    "pins" : [ {
       "dep" : "io.github.jolt-lang/time",
       "file" : "deps.edn",
       "path" : [ "deps" ],
@@ -3573,23 +3530,6 @@
       "tag" : "v0.0.21"
     } ],
     "to" : "jlt-commons/glitter-core"
-  }, {
-    "from" : "jolt-lang/time",
-    "latest" : {
-      "sha" : "126d9b9dcc2fad104f83d11a445585b28c58be0d",
-      "tag" : "v0.0.25"
-    },
-    "pins" : [ {
-      "dep" : "jolt-lang/time",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.0.24",
-      "sha" : "0bbbbe640ef3694859d9c569da0decf6290738df",
-      "state" : "behind",
-      "tag" : "v0.0.24"
-    } ],
-    "to" : "jlt-commons/jolt-kimi-plugin"
   }, {
     "from" : "jolt-lang/time",
     "latest" : {
