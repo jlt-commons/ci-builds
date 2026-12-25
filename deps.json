@@ -1464,7 +1464,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-25T18:05:55Z",
+  "generated_at" : "2026-12-25T23:14:48Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1798,7 +1798,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/glitter-gl",
     "latest" : {
-      "sha" : "e46202d0d6acd88bf417553562f4161f1d3d67c5",
+      "sha" : "10e7ad81ea134a120158165ee5f0c9397eda9564",
       "tag" : null
     },
     "name" : "glitter-gl",
@@ -2212,7 +2212,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/raylib-android",
     "latest" : {
-      "sha" : "d36b44aaa21ef24cacbbacd760cf91a1a73cc632",
+      "sha" : "192f2896fec20da14e3be8f4cdb1e568f5f46f5d",
       "tag" : null
     },
     "name" : "raylib-android",
