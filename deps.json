@@ -1413,10 +1413,10 @@
       "ref" : null,
       "resolved" : "v0.0.6",
       "sha" : "28c3744e0e87ca2ff8b4942a2eb9dbc8b7bb6570",
-      "state" : "current",
+      "state" : "behind",
       "tag" : "v0.0.6"
     } ],
-    "state" : "current",
+    "state" : "behind",
     "to" : "jlt-commons/aws-api-jolt"
   }, {
     "dep" : "io.github.jolt-lang/yaml",
@@ -1464,7 +1464,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-25T11:01:40Z",
+  "generated_at" : "2026-12-25T18:05:55Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1521,7 +1521,7 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jolt-lang/crypto", "jolt-lang/http-client", "jolt-lang/time" ],
+    "blocked_by" : [ "jolt-lang/crypto", "jolt-lang/http-client", "jolt-lang/time", "jolt-lang/xml" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/aws-api-jolt.git",
@@ -2788,7 +2788,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/homebrew-jolt",
     "latest" : {
-      "sha" : "eff52a8f1c23f085962f2f83f3479fcf9a405cfb",
+      "sha" : "9d280390eb6ac2d71f91f73edaddddf1e4eba394",
       "tag" : null
     },
     "name" : "homebrew-jolt",
@@ -2824,8 +2824,8 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt",
     "latest" : {
-      "sha" : "4deed7b791e7746ea2bf1a5a14ad92d65d5e5aa8",
-      "tag" : "v0.8.36"
+      "sha" : "3ce15aba66ba03a5e9946fa3086792ac1290062d",
+      "tag" : "v0.8.37"
     },
     "name" : "jolt",
     "org" : "jolt-lang",
@@ -2878,7 +2878,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/jolt-lang.github.io",
     "latest" : {
-      "sha" : "17ff66a9228d0a6987aedac2c9696859737e16b4",
+      "sha" : "99e8b633906192a0ad9e7927dd2c5bfc42e97283",
       "tag" : null
     },
     "name" : "jolt-lang.github.io",
@@ -3058,8 +3058,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/xml",
     "latest" : {
-      "sha" : "28c3744e0e87ca2ff8b4942a2eb9dbc8b7bb6570",
-      "tag" : "v0.0.6"
+      "sha" : "668539be2f695f0acb063a378375a797d7bd6fd3",
+      "tag" : "v0.0.7"
     },
     "name" : "xml",
     "org" : "jolt-lang",
@@ -3598,6 +3598,23 @@
       "tag" : null
     } ],
     "to" : "jolt-lang/ci-builds"
+  }, {
+    "from" : "jolt-lang/xml",
+    "latest" : {
+      "sha" : "668539be2f695f0acb063a378375a797d7bd6fd3",
+      "tag" : "v0.0.7"
+    },
+    "pins" : [ {
+      "dep" : "jolt-lang/xml",
+      "file" : "deps.edn",
+      "path" : [ "deps" ],
+      "ref" : null,
+      "resolved" : "v0.0.6",
+      "sha" : "28c3744e0e87ca2ff8b4942a2eb9dbc8b7bb6570",
+      "state" : "behind",
+      "tag" : "v0.0.6"
+    } ],
+    "to" : "jlt-commons/aws-api-jolt"
   } ],
   "schema" : 1
 }
