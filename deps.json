@@ -655,12 +655,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.8",
-      "sha" : "7f00d14d1b3c6239638d03780006c4a76fca379f",
-      "state" : "behind",
-      "tag" : "v0.1.8"
+      "resolved" : "v0.2.5",
+      "sha" : "ac80cf5ba3a08a6bfbe0d459a843a55ed7b2b025",
+      "state" : "current",
+      "tag" : "v0.2.5"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jolt-lang/glimmer-qt"
   }, {
     "dep" : "jolt-lang/glimmer",
@@ -1276,10 +1276,10 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.21",
-      "sha" : "f5f94685c510076594c17f39b8c51d652b0837d8",
+      "resolved" : "v0.0.24",
+      "sha" : "0bbbbe640ef3694859d9c569da0decf6290738df",
       "state" : "behind",
-      "tag" : "v0.0.21"
+      "tag" : "v0.0.24"
     } ],
     "state" : "behind",
     "to" : "jlt-commons/lev"
@@ -1464,7 +1464,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-24T23:13:07Z",
+  "generated_at" : "2026-12-25T11:01:40Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1510,7 +1510,7 @@
     "has_deps" : false,
     "id" : "jlt-commons/awesome-jolt",
     "latest" : {
-      "sha" : "c44a5d0b6cb340571077e0464b1e35082d8fa6d1",
+      "sha" : "d4a041ed31b196f11f688e7b2017f40dccb8dc5b",
       "tag" : null
     },
     "name" : "awesome-jolt",
@@ -2482,7 +2482,7 @@
     "has_deps" : true,
     "id" : "jolt-lang/clojure-test-suite",
     "latest" : {
-      "sha" : "1a5f222f10d0044f023283489af1a909c0cb070b",
+      "sha" : "a7efe564b9853ed626e75a56d74d9666dbd5905e",
       "tag" : null
     },
     "name" : "clojure-test-suite",
@@ -2536,8 +2536,8 @@
     "has_deps" : true,
     "id" : "jolt-lang/db",
     "latest" : {
-      "sha" : "6cc759025ed29e192831fd1a4b96f396dc4f78e6",
-      "tag" : "v0.6.5"
+      "sha" : "cfa54603357b9712aac2b4c2932846cb9bc57532",
+      "tag" : "v0.7.0"
     },
     "name" : "db",
     "org" : "jolt-lang",
@@ -2727,15 +2727,15 @@
     "waves" : [ [ "jolt-lang/glimmer-datastar-client", "jolt-lang/glimmer-gl" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jolt-lang/glimmer" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jolt-lang/glimmer-qt.git",
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-qt",
     "latest" : {
-      "sha" : "4c688b0c69a4a9e770257d38a4a1474100d3b274",
-      "tag" : "v0.1.1"
+      "sha" : "41dc7c7e1f2125c2bb1e21221c2fb295e14ec053",
+      "tag" : "v0.1.2"
     },
     "name" : "glimmer-qt",
     "org" : "jolt-lang",
@@ -3261,8 +3261,8 @@
   }, {
     "from" : "jolt-lang/db",
     "latest" : {
-      "sha" : "6cc759025ed29e192831fd1a4b96f396dc4f78e6",
-      "tag" : "v0.6.5"
+      "sha" : "cfa54603357b9712aac2b4c2932846cb9bc57532",
+      "tag" : "v0.7.0"
     },
     "pins" : [ {
       "dep" : "io.github.jolt-lang/db",
@@ -3309,23 +3309,6 @@
       "tag" : "v0.2.3"
     } ],
     "to" : "jlt-commons/glimmer-bui"
-  }, {
-    "from" : "jolt-lang/glimmer",
-    "latest" : {
-      "sha" : "ac80cf5ba3a08a6bfbe0d459a843a55ed7b2b025",
-      "tag" : "v0.2.5"
-    },
-    "pins" : [ {
-      "dep" : "jolt-lang/glimmer",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.1.8",
-      "sha" : "7f00d14d1b3c6239638d03780006c4a76fca379f",
-      "state" : "behind",
-      "tag" : "v0.1.8"
-    } ],
-    "to" : "jolt-lang/glimmer-qt"
   }, {
     "from" : "jolt-lang/http-client",
     "latest" : {
@@ -3541,10 +3524,10 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.0.21",
-      "sha" : "f5f94685c510076594c17f39b8c51d652b0837d8",
+      "resolved" : "v0.0.24",
+      "sha" : "0bbbbe640ef3694859d9c569da0decf6290738df",
       "state" : "behind",
-      "tag" : "v0.0.21"
+      "tag" : "v0.0.24"
     } ],
     "to" : "jlt-commons/lev"
   }, {
