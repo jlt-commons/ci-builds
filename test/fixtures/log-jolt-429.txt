@@ -1,0 +1,16 @@
+2026-12-21T00:09:29.4563308Z ##[group]Run jolt -M:test
+2026-12-21T00:09:29.4563565Z [36;1mjolt -M:test[0m
+2026-12-21T00:09:29.4590354Z shell: /usr/bin/bash -e {0}
+2026-12-21T00:09:29.4590601Z env:
+2026-12-21T00:09:29.4590874Z   JOLT_VERSION: nightly
+2026-12-21T00:09:29.4591130Z ##[endgroup]
+2026-12-21T00:09:45.3835254Z Unhandled exception: Error building classpath. The following artifacts could not be resolved:
+2026-12-21T00:09:45.3836338Z   org.clojure/test.check 1.1.3 — could not be fetched: https://repo1.maven.org/maven2 — HTTP 429
+2026-12-21T00:09:45.3837167Z   org.clojure/core.logic 1.1.1 — could not be fetched: https://repo1.maven.org/maven2 — HTTP 429
+2026-12-21T00:09:45.3838581Z   ex-data: {:unresolved [{:coord org.clojure/test.check, :version 1.1.3, :detail could not be fetched: https://repo1.maven.org/maven2 — HTTP 429} {:coord org.clojure/core.logic, :version 1.1.1, :detail could not be fetched: https://repo1.maven.org/maven2 — HTTP 429}]}
+2026-12-21T00:09:45.3840006Z   trace:
+2026-12-21T00:09:45.3840409Z     resolve-deps
+2026-12-21T00:09:45.3840714Z     resolve-deps-cached
+2026-12-21T00:09:45.3841062Z     resolve-project
+2026-12-21T00:09:45.3841343Z     cmd-M
+2026-12-21T00:09:45.3902819Z ##[error]Process completed with exit code 1.

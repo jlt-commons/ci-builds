@@ -1,6 +1,6 @@
 (ns fleet.version-test
   (:require [clojure.string :as str]
-            [clojure.test :refer [deftest is]]
+            [clojure.test :refer [deftest is testing]]
             [fleet.version :as v]))
 
 (defn- fx [name] (slurp (str "test/fixtures/" name)))
@@ -127,6 +127,29 @@
 
 (deftest download-failure-maven-absent
   (is (true? (v/download-failure? [(fx "log-maven-absent.txt")]))))
+
+(defn- jolt-resolver-log [detail]
+  (str/join "\n" ["2026-12-21T00:09:29.0000000Z ##[group]Run jolt -M:test"
+                  "2026-12-21T00:09:45.0000000Z Unhandled exception: Error building classpath. The following artifacts could not be resolved:"
+                  (str "2026-12-21T00:09:45.1000000Z   org.clojure/test.check 1.1.3 — " detail)
+                  "2026-12-21T00:09:45.2000000Z ##[error]Process completed with exit code 1."]))
+
+(deftest download-failure-jolts-own-resolver
+  (testing "ensemble's real 429 of 2026-12-21"
+    (is (true? (v/download-failure? [(fx "log-jolt-429.txt")]))))
+  (testing "a server error"
+    (is (true? (v/download-failure? [(jolt-resolver-log "could not be fetched: https://repo1.maven.org/maven2 — HTTP 503")]))))
+  (testing "the second repository refused"
+    (is (true? (v/download-failure? [(jolt-resolver-log "could not be fetched: https://a/m2 — reset; https://b/m2 — HTTP 429")])))))
+
+(deftest download-failure-a-broken-jolt-client-is-a-finding
+  ;; The resolver is part of the jolt under test, so only a server's refusal
+  ;; clears it.
+  (doseq [detail ["could not be fetched: https://repo1.maven.org/maven2 — TLS handshake failed"
+                  "could not be fetched: https://repo1.maven.org/maven2 — HTTP 400"
+                  "not found in any repository (tried https://repo1.maven.org/maven2)"]]
+    (testing detail
+      (is (false? (v/download-failure? [(jolt-resolver-log detail)]))))))
 
 (deftest download-failure-test-failure
   (is (false? (v/download-failure? [(fx "log-test-failure.txt")]))))

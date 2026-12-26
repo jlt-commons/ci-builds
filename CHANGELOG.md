@@ -24,6 +24,7 @@ when it merges, and a tag moves that section under its version number.
 ### Fixed
 
 - The canary issue names the failing projects again when only one jolt version was tested. It said just "jolt 0.8.37 / fan-out", because the report missed `results.json` when a single artifact was unpacked without its own directory (#39).
+- A Maven 429 or 5xx reported by jolt's own dependency resolver reads as infra, as the Clojure CLI's already did. It was filed as a jolt failure for ensemble on 2026-12-21 (#39).
 - A job GitHub never found a runner for reads as infra, "no runner was free", and no longer as a jolt failure. It happens to the macOS jobs of raygui-jlt and glitter-uikit (#39).
 
 ## 0.2.0 (2026-12-09)
