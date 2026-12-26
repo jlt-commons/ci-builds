@@ -64,7 +64,7 @@ Each project ends in one of these:
 |---|---|
 | pass | the run succeeded and a job installed the requested jolt |
 | fail | the run failed for any other reason, and the failed step is recorded |
-| infra | not about jolt: jolt could not be installed, a dependency could not be downloaded, or a green run's logs could not be read |
+| infra | not about jolt: jolt could not be installed, a dependency could not be downloaded, no runner was free for a job, or a green run's logs could not be read |
 | timed-out | the run did not finish before the deadline |
 | dispatch-failed | GitHub refused the dispatch, and the first line of its error is kept |
 | mismatch | the run succeeded but never ran the requested jolt |
@@ -134,8 +134,8 @@ fails, mismatches or times out on a version, and closes itself with a recovery
 comment once a later run passes, so an open issue means "broken right now" and
 not "broke once". When every problem is infra, the issue says so and names the
 failed step. Infra covers jolt that could not be installed, a dependency that
-could not be downloaded, a run that could not start (dispatch failed or
-cancelled) and logs that could not be read. None of those is a finding about
+could not be downloaded, a job no runner picked up (GitHub is often short of
+macOS ones), a run that could not start (dispatch failed or cancelled) and logs that could not be read. None of those is a finding about
 jolt.
 
 The tools run on their own jolt, `vars.TOOLS_JOLT_VERSION` (default `0.8.28`),

@@ -138,6 +138,26 @@
          (select-keys (fanout/classify {:requested "0.8.27" :conclusion "timed_out" :jobs [] :logs {}})
                       [:result :failed-step :detail]))))
 
+(deftest a-job-no-runner-picked-up-is-infra
+  ;; GitHub's shape when no macOS runner is free for 15 minutes: the job is
+  ;; cancelled with no steps, and the run concludes failure.
+  (let [verdict (fn [jobs logs]
+                  (select-keys (fanout/classify {:requested "0.8.37" :conclusion "failure" :jobs jobs :logs logs})
+                               [:result :cause :failed-step]))
+        lost    (assoc (job 1 "cancelled") :name "macos-latest")]
+    (is (= {:result "infra" :cause :runner :failed-step "no runner for macos-latest"}
+           (verdict [lost (job 2 "success" [(step "Test" "success")])] {})))
+    (testing "the only job"
+      (is (= "infra" (:result (verdict [lost] {})))))
+    (testing "a real failure beside it is still a failure"
+      (is (= {:result "fail" :cause nil :failed-step "Test"}
+             (verdict [lost (job 2 "failure" [(step "Test" "failure")])]
+                      {2 (fixture "log-test-failure.txt")}))))
+    (testing "a job cancelled after it started is not a missing runner"
+      (is (= "fail" (:result (verdict [(job 1 "cancelled" [(step "Test" "cancelled")])] {})))))
+    (testing "no jobs at all is no evidence"
+      (is (= "fail" (:result (verdict [] {})))))))
+
 ;; ---------------------------------------------------------------------------
 ;; summary-md
 
@@ -184,6 +204,13 @@
     (is (not (str/includes? md "All ")))
     (is (str/includes? md "| `l` | **could not read the run's logs** |"))
     (is (str/includes? md "**Could not read the logs of a green run for:** l\n"))
+    (is (not (str/includes? md "Could not install")))
+    (is (not (str/includes? md "Broken by jolt")))))
+
+(deftest summary-names-a-project-no-runner-picked-up
+  (let [md (fanout/summary-md {:version "0.8.37" :projects [(row "r" "infra" :cause :runner)]})]
+    (is (str/includes? md "| `r` | **no runner was free** |"))
+    (is (str/includes? md "**No runner was free for:** r\n"))
     (is (not (str/includes? md "Could not install")))
     (is (not (str/includes? md "Broken by jolt")))))
 

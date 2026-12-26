@@ -34,13 +34,14 @@
   - mismatch: the run succeeded but no job's `jolt --version` is the
     requested one (nightly republished between resolve and install, or a
     project ignoring the input). Never reported as pass.
-  - infra: a run whose cause is not jolt. Three causes. The install-jolt step
+  - infra: a run whose cause is not jolt. Four causes. The install-jolt step
     failed (JOLT_REPO left pointing at a fork that publishes only nightlies
     makes a requested release a curl 404), or every failed job's failed step
     shows a dependency download failure (R21/R24, Maven Central 429s and
     missing artifacts), or a green run's logs could not be read after two
-    tries, so which jolt it ran is unknown (I1). The failed step is recorded
-    for each (R25).
+    tries, so which jolt it ran is unknown (I1), or GitHub had no runner for a
+    job (macOS runners, mostly) and nothing else in the run failed. The failed
+    step is recorded for each (R25).
   - fail: any other non-success conclusion. timed-out and dispatch-failed
     come from this loop, not from GitHub. A dispatch-failed row carries the
     first line gh printed as its failed step (R33).
@@ -84,15 +85,25 @@
                   (every? some? texts)
                   (version/download-failure? texts)))))
 
+(defn- no-runner-jobs
+  "Names of the jobs GitHub gave up finding a runner for, when they are all
+  that went wrong, else nil. Such a job is cancelled with no steps, about 15
+  minutes after it was queued, and its run concludes failure."
+  [jobs]
+  (let [bad (remove #(contains? #{"success" "skipped" "neutral"} (:conclusion %)) jobs)]
+    (when (and (seq bad)
+               (every? #(and (= "cancelled" (:conclusion %)) (empty? (:steps %))) bad))
+      (mapv #(str (:name %)) bad))))
+
 (def ^:private unreadable-logs "could not read logs")
 
 (defn classify
   "One finished run to {:result :installed :failed-step :cause :detail}.
 
   conclusion is GitHub's. jobs are the run's job maps ({:id :conclusion
-  :steps [{:name :conclusion}]}). logs maps job id to log text, nil for a log
-  that could not be fetched. :cause is :install, :deps or :logs for infra,
-  else nil. :detail is the conclusion, kept for the table's FAIL (x) text.
+  :name :steps [{:name :conclusion}]}). logs maps job id to log text, nil for a log
+  that could not be fetched. :cause is :install, :deps, :runner or :logs for
+  infra, else nil. :detail is the conclusion, kept for the table's FAIL (x) text.
 
   A success whose logs show no matching jolt is a mismatch only when every
   log was read. With an unreadable log it is infra (:logs), step \"could not
@@ -125,14 +136,18 @@
       ("cancelled" "startup_failure" "action_required") (assoc base :result "not-run")
 
       "failure"
-      (let [steps (failed-steps jobs)
-            cause (cond
-                    (some #(re-find #"(?i)install jolt" %) steps) :install
-                    (deps-unavailable? jobs logs)                 :deps)]
+      (let [steps     (failed-steps jobs)
+            no-runner (no-runner-jobs jobs)
+            cause     (cond
+                        no-runner                                     :runner
+                        (some #(re-find #"(?i)install jolt" %) steps) :install
+                        (deps-unavailable? jobs logs)                 :deps)]
         (assoc base
                :result (if cause "infra" "fail")
                :cause cause
-               :failed-step (first steps)))
+               :failed-step (if no-runner
+                              (str "no runner for " (str/join ", " no-runner))
+                              (first steps))))
 
       (assoc base :result "fail"))))
 
@@ -160,12 +175,13 @@
     "infra"    (case cause
                  :deps "**could not download dependencies**"
                  :logs "**could not read the run's logs**"
+                 :runner "**no runner was free**"
                  "**could not install jolt**")
     (str "**FAIL** (" detail ")")))
 
 (defn- split-names
   "Project names by outcome, in fleet order: {:failed :infra :couldnt :nodeps
-  :nologs :mismatch :noinstall}. failed holds mismatches too, as the table
+  :nologs :norunner :mismatch :noinstall}. failed holds mismatches too, as the table
   always did. infra also holds the could-not-run rows (dispatch-failed and
   untested, R40/R42), which is how they reach the exit code, the infra
   output and the canary report."
@@ -177,12 +193,13 @@
      :couldnt   (names could-not-run?)
      :nodeps    (names #(and (= "infra" (:result %)) (= :deps (:cause %))))
      :nologs    (names #(and (= "infra" (:result %)) (= :logs (:cause %))))
-     :noinstall (names #(and (= "infra" (:result %)) (not (#{:deps :logs} (:cause %)))))}))
+     :norunner  (names #(and (= "infra" (:result %)) (= :runner (:cause %))))
+     :noinstall (names #(and (= "infra" (:result %)) (not (#{:deps :logs :runner} (:cause %)))))}))
 
 (defn summary-md
   "The step summary: a row per project, then a line per kind of trouble."
   [{:keys [version projects]}]
-  (let [{:keys [mismatch failed infra couldnt nodeps nologs noinstall]} (split-names projects)
+  (let [{:keys [mismatch failed infra couldnt nodeps nologs norunner noinstall]} (split-names projects)
         lines
         (concat
          [(str "## jolt `" version "` across " org) "" "| project | result | run |" "|---|---|---|"]
@@ -214,6 +231,11 @@
             ""
             "The run succeeded but its logs could not be fetched twice, so which"
             "jolt it ran is unknown. That is a GitHub API problem, not a fact about jolt."])
+         (when (seq norunner)
+           [(str "**No runner was free for:** " (joined norunner))
+            ""
+            "GitHub gave up on a job before any runner took it, so part of the build"
+            "never ran. That is a GitHub capacity problem, not a fact about jolt."])
          ;; Counted from the projects rather than written out, so the number
          ;; cannot go stale beside the list it counts.
          (when (and (empty? failed) (empty? infra))

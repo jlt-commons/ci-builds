@@ -299,7 +299,7 @@
 (defn verdict
   "{:failed [...] :infra [...]} from the merged results. fail, mismatch and
   timed-out are findings about jolt or the build. infra (jolt not installable,
-  or a dependency not downloadable) and dispatch-failed (the run never
+  a dependency not downloadable, or no runner free) and dispatch-failed (the run never
   started) are not findings about jolt, so they are reported separately, with
   each project's failed step (for a dispatch failure, the first line gh
   printed)."
@@ -349,7 +349,8 @@
               "which should be unset unless deliberately aimed at a fork, since the"
               "version may not exist in the repository it installs from), could"
               "not download a dependency (a package registry problem, often Maven"
-              "Central rate limiting while several projects build at once), or"
+              "Central rate limiting while several projects build at once), never"
+              "got a runner (GitHub had none free, usually macOS), or"
               "could not be dispatched (the jlt-commons-ci App lacks access to the"
               "repository, or GitHub refused the dispatch), or its run was cancelled before it"
               "answered. The failed step in parentheses above shows which."
