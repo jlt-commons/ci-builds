@@ -80,6 +80,12 @@
   ["status code: 429" "Too Many Requests" "Could not transfer artifact"
    "Could not find artifact" "Failed to read artifact descriptor"])
 
+(def ^:private jolt-refused-re
+  "Jolt's own resolver, when a repository answered 429 or 5xx. Its other fetch
+  errors (TLS, a reset) stay failures: that client is part of the jolt under
+  test, so they may be a finding."
+  #"could not be fetched: .*HTTP (429|5[0-9][0-9])")
+
 (defn download-failure?
   "True only when every given log shows a dependency download failure inside
   its failed step (R24). No logs, or a log without an error line, is false."
@@ -88,5 +94,6 @@
    (and (seq log-texts)
         (every? (fn [t]
                   (when-let [section (failed-step-section t)]
-                    (some #(str/includes? section %) download-patterns)))
+                    (or (some #(str/includes? section %) download-patterns)
+                        (re-find jolt-refused-re section))))
                 log-texts))))
