@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/51954436487",
-  "generated_at" : "2026-12-26T13:35:33Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/51990018732",
+  "generated_at" : "2026-12-26T18:30:05Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.37"
@@ -60,15 +60,15 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-24T09:00:20Z",
+        "finished_at" : "2026-12-26T15:30:23Z",
         "installed" : null,
         "result" : "fail",
-        "run_url" : "https://github.com/jlt-commons/raygui-jlt/actions/runs/51548473809",
-        "version" : "0.8.36"
+        "run_url" : "https://github.com/jlt-commons/raygui-jlt/actions/runs/51966682984",
+        "version" : "0.8.37"
       }
     },
     "name" : "raygui-jlt",
-    "pin" : "0.8.36"
+    "pin" : "0.8.37"
   }, {
     "cells" : {
       "latest" : {
@@ -118,15 +118,15 @@
       },
       "pin" : {
         "failed_step" : null,
-        "finished_at" : "2026-12-26T13:28:50Z",
+        "finished_at" : "2026-12-26T14:44:32Z",
         "installed" : null,
         "result" : "pass",
-        "run_url" : "https://github.com/jlt-commons/ebb/actions/runs/51954426060",
-        "version" : "0.8.34"
+        "run_url" : "https://github.com/jlt-commons/ebb/actions/runs/51963033117",
+        "version" : "0.8.37"
       }
     },
     "name" : "ebb",
-    "pin" : "0.8.34"
+    "pin" : "0.8.37"
   }, {
     "cells" : {
       "latest" : {
@@ -489,6 +489,9 @@
     "reason" : "no ci.yml"
   }, {
     "name" : "warden",
+    "reason" : "no ci.yml"
+  }, {
+    "name" : "jotdown",
     "reason" : "no ci.yml"
   } ]
 }
