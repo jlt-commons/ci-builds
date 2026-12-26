@@ -150,7 +150,8 @@ project with newer dependency versions. The Jolt pin gets its own pull request,
 Jolt deps" from `antq/bump`. Keeping them apart lets the Jolt one merge by
 itself (see automerge below) while library bumps still wait for a reviewer. It runs [yeesun](https://github.com/jlt-commons/yeesun),
 jlt-commons' fork of antq, in `--jolt` mode to report what is outdated and to
-rewrite the files. The workflow pins the yeesun commit with `YEESUN_SHA`.
+rewrite the files. The workflow downloads the yeesun release named by `YEESUN_VERSION`, a
+standalone binary, and checks it against `YEESUN_SHA256`.
 
 The canary also starts it early. When a canary run finds that at least one
 project passed the newest jolt release, its `bump-trigger` job dispatches
@@ -232,12 +233,11 @@ The sweep never merges this pull request. If someone pushes to `antq/pins`
 is closed without merging the repo's pins lane stays off until the branch is
 deleted. The run is skipped, with a reason, when a pin that yeesun could have
 tagged still has no tag after the rewrite. The lane needs a yeesun that
-understands `--tag-bare-shas`, so `YEESUN_SHA` has to move to the merge commit
-of jlt-commons/yeesun#5, which adds that flag, before the first run.
+understands `--tag-bare-shas`, which every release has.
 
 The write token comes from the jlt-commons-ci App and is scoped to the one
 project being swept. A second, read-only token fetches dependencies. yeesun
-runs without the target's code on its classpath, and child processes don't see
+reads the target's files and never loads its code, and child processes don't see
 either token except for the one header a step needs. The App needs Contents,
 Pull requests and Workflows write. After a permission is added in the App's
 settings, the jlt-commons installation still has to accept it (org settings,
@@ -263,9 +263,11 @@ To opt a project in:
 Once a bump pull request is merged, `antq/bump` can stay. Its last pull request
 was merged and it holds only bot commits, so the next sweep reuses it.
 
-yeesun runs at the commit in `YEESUN_SHA` in `bump.yml`. To take a newer
-yeesun, merge the change in jlt-commons/yeesun, set `YEESUN_SHA` to the merge
-commit, and dry-run one project before merging that.
+`YEESUN_VERSION` and `YEESUN_SHA256` in `bump.yml` pin the yeesun release. To
+take a newer one, release it in jlt-commons/yeesun, set `YEESUN_VERSION` to the
+tag and `YEESUN_SHA256` to the hash in the release's
+`yeesun-<version>-x86_64-linux.tar.gz.sha256`, and dry-run one project before
+merging that.
 
 Locally, `jolt fleet:bump-repos` prints the repos to sweep (env `FLEET_JSON`,
 `REPOS`), `jolt fleet:bump <repo>` runs one and prints a JSON line per branch

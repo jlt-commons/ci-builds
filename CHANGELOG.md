@@ -15,6 +15,7 @@ when it merges, and a tag moves that section under its version number.
 
 ### Changed
 
+- The bump sweep runs yeesun as a standalone binary, v0.1.0, downloaded from its release and checked against a pinned sha256. The bump job no longer sets up Java or the Clojure CLI, and `fleet:bump` takes `YEESUN_BIN`, the binary's path, instead of `YEESUN_SHA`.
 - The bump sweep runs yeesun 736c62d, which adds `--tag-bare-shas` for the pins lane (jlt-commons/yeesun#5).
 - jolt-lang/time v0.0.20 → v0.0.21.
 - The ripple pins-stall warning gives advice that fits its cause: delete `antq/pins` only when its pull request was closed unmerged, add the `bump review` ruleset when that is missing, and otherwise add the `:git/tag` by hand.

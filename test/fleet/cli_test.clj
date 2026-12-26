@@ -393,10 +393,13 @@
 
 (defn- bump-env [& {:as over}]
   (let [d (tmp-dir)
-        s (str d "/status.json")]
+        s (str d "/status.json")
+        y (str d "/yeesun")]
     (spit s "{\"projects\":[]}")
+    (spit y "#!/bin/sh\n")
+    (fs/set-posix-file-permissions y "rwxr-xr-x")
     (merge {"FLEET_JSON" (bump-fleet-file) "GH_TOKEN" "tok" "STATUS_JSON" s
-            "BOT_LOGIN" "bot" "BOT_ID" "42" "YEESUN_SHA" "abc1234"
+            "BOT_LOGIN" "bot" "BOT_ID" "42" "YEESUN_BIN" y
             "WRITE_AUTH" "Authorization: basic W" "READ_AUTH" "Authorization: basic R"
             "RUNNER_TEMP" d}
            over)))
@@ -427,7 +430,7 @@
   (is (empty? (:calls (run-bump [] (bump-env) {})))))
 
 (deftest bump-main-missing-env-exits-2-naming-only-the-variable
-  (doseq [k ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA" "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"]]
+  (doseq [k ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_BIN" "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"]]
     (let [r (run-bump ["ebb"] (dissoc (bump-env) k) {})]
       (is (= 2 (:rc r)) k)
       (is (str/includes? (:err r) k))
@@ -441,7 +444,8 @@
     (is (empty? (:calls r)))))
 
 (deftest bump-main-builds-the-ctx
-  (let [r (run-bump ["ebb"] (bump-env "DRY_RUN" "true") {:repo "ebb" :outcome :dry-run})
+  (let [env (bump-env "DRY_RUN" "true")
+        r (run-bump ["ebb"] env {:repo "ebb" :outcome :dry-run})
         c (:ctx r)]
     (is (= 0 (:rc r)))
     (is (= "jlt-commons" (:owner c)))
@@ -450,10 +454,7 @@
     (is (= [:jolt :deps] (mapv #(nth % 2) (:calls r))))
     (is (= {"ebb" {:reviewers ["alice"] :automerge false} "nobody" {:error "no reviewers in fleet.json bump.<repo>"}}
            (:config c)))
-    (is (= ["clojure" "-Sdeps"
-            "{:aliases {:yeesun {:replace-deps {io.github.jlt-commons/yeesun {:git/sha \"abc1234\"}} :replace-paths []}}}"
-            "-M:yeesun" "-m" "antq.core"]
-           (:antq-cmd c)))
+    (is (= [(get env "YEESUN_BIN")] (:antq-cmd c)))
     (is (= {"GIT_CONFIG_COUNT" "1"
             "GIT_CONFIG_KEY_0" "http.https://github.com/.extraheader"
             "GIT_CONFIG_VALUE_0" "Authorization: basic W"
@@ -522,14 +523,15 @@
     (is (str/includes? (:err r) "diff line 1"))
     (is (str/includes? (:err r) "PR body"))))
 
-(deftest bump-main-rejects-a-malformed-yeesun-sha
-  (doseq [v ["main" "abc12" "ABCDEF1" (apply str (repeat 41 "a")) "abc1234\"}} x"]]
-    (let [r (run-bump ["ebb"] (bump-env "YEESUN_SHA" v) {})]
-      (is (= 2 (:rc r)) v)
-      (is (str/includes? (:err r) "YEESUN_SHA"))
-      (is (not (str/includes? (:err r) v)))
-      (is (empty? (:calls r)))))
-  (is (= 0 (:rc (run-bump ["ebb"] (bump-env "YEESUN_SHA" "abcdef1") {:outcome :no-change})))))
+(deftest bump-main-rejects-a-yeesun-bin-it-cannot-run
+  (let [plain (str (tmp-dir) "/plain")]
+    (spit plain "")
+    (doseq [v ["yeesun" "./yeesun" "/no/such/yeesun" (str (tmp-dir)) plain]]
+      (let [r (run-bump ["ebb"] (bump-env "YEESUN_BIN" v) {})]
+        (is (= 2 (:rc r)) v)
+        (is (str/includes? (:err r) "YEESUN_BIN must be"))
+        (is (empty? (:calls r))))))
+  (is (= 0 (:rc (run-bump ["ebb"] (bump-env) {:outcome :no-change})))))
 
 (deftest bump-trigger-ready-when-a-project-passed-latest
   (let [d (tmp-dir)
