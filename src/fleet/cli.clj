@@ -518,7 +518,7 @@
        1))))
 
 (def ^:private bump-usage
-  (str "bump <repo>   (env: GH_TOKEN BOT_LOGIN BOT_ID YEESUN_SHA WRITE_AUTH READ_AUTH STATUS_JSON"
+  (str "bump <repo>   (env: GH_TOKEN BOT_LOGIN BOT_ID YEESUN_BIN WRITE_AUTH READ_AUTH STATUS_JSON"
        " [OWNER FLEET_JSON DRY_RUN RUNNER_TEMP LANES=jolt,deps RIPPLE=true DEPS_JSON])"))
 
 (defn- parse-lanes
@@ -547,18 +547,21 @@
     rewrite? (assoc "GIT_CONFIG_KEY_1" "url.https://github.com/.insteadOf"
                     "GIT_CONFIG_VALUE_1" "git@github.com:")))
 
+(defn- yeesun-bin?
+  "True when path is absolute and names an executable file. The sweep runs it
+  from inside each clone, so a relative path could pick up the clone's file."
+  [path]
+  (and (fs/absolute? path) (fs/regular-file? path) (fs/executable? path)))
+
 (defn- bump-ctx [env deps config]
   {:gh        (gh-of deps)
    :owner     (or (not-empty (get env "OWNER")) "jlt-commons")
    :config    config
    :status    (refresh/read-json-file (get env "STATUS_JSON") false)
    :bot       {:login (get env "BOT_LOGIN") :id (get env "BOT_ID")}
-   ;; The :yeesun alias replaces the project's deps and paths, so a src/user.clj
-   ;; in the cloned repo never runs. antq still reads the project's deps.edn.
-   :antq-cmd  ["clojure" "-Sdeps"
-               (str "{:aliases {:yeesun {:replace-deps {io.github.jlt-commons/yeesun {:git/sha \""
-                    (get env "YEESUN_SHA") "\"}} :replace-paths []}}}")
-               "-M:yeesun" "-m" "antq.core"]
+   ;; A standalone binary: it reads the cloned repo's files and never loads its
+   ;; code or its :jolt/native libraries, as `jolt -M -m antq.core` would.
+   :antq-cmd  [(get env "YEESUN_BIN")]
    :write-env (git-env (get env "WRITE_AUTH") false)
    :read-env  (git-env (get env "READ_AUTH") true)
    :work-dir  (or (not-empty (get env "RUNNER_TEMP")) (str (fs/create-temp-dir)))
@@ -586,19 +589,19 @@
   named by LANES (default jolt,deps; pins is the third), in the order given,
   and print each lane's result as one JSON line. Exit 1 when any lane is
   :failed, else 0. An unknown or empty lane name exits 2.
-  Env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_SHA, WRITE_AUTH, READ_AUTH,
+  Env: GH_TOKEN, BOT_LOGIN, BOT_ID, YEESUN_BIN, WRITE_AUTH, READ_AUTH,
   STATUS_JSON (all required), OWNER (default jlt-commons), FLEET_JSON,
   DRY_RUN (only \"false\" makes a real run; anything else is a dry run),
   RUNNER_TEMP (work dir), LANES (comma list of jolt, deps, pins)."
   ([args] (bump-main args (into {} (System/getenv)) {}))
   ([args env deps]
    (let [parsed (parse-lanes (get env "LANES"))]
-     (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_SHA"
+     (if-let [v (require-env env ["GH_TOKEN" "BOT_LOGIN" "BOT_ID" "YEESUN_BIN"
                                   "WRITE_AUTH" "READ_AUTH" "STATUS_JSON"])]
        (do (err (str "bump: " v " is required")) (usage-error bump-usage nil))
        (cond
-         (not (re-matches #"[0-9a-f]{7,40}" (get env "YEESUN_SHA")))
-         (do (err "bump: YEESUN_SHA must be 7 to 40 lowercase hex digits")
+         (not (yeesun-bin? (get env "YEESUN_BIN")))
+         (do (err "bump: YEESUN_BIN must be the absolute path of an executable file")
              (usage-error bump-usage nil))
 
          (not= 1 (count args))
