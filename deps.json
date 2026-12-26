@@ -1509,7 +1509,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-26T16:37:44Z",
+  "generated_at" : "2026-12-26T20:24:44Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -2108,12 +2108,12 @@
     "bb_unreadable" : false,
     "blocked_by" : [ ],
     "cycle" : [ ],
-    "default_branch" : null,
+    "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/jotdown.git",
-    "has_deps" : false,
+    "has_deps" : true,
     "id" : "jlt-commons/jotdown",
     "latest" : {
-      "sha" : null,
+      "sha" : "471b74b370b85062a6a98fdbe716dcf76889d0df",
       "tag" : null
     },
     "name" : "jotdown",
