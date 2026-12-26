@@ -21,6 +21,11 @@ when it merges, and a tag moves that section under its version number.
 - `raylib-jolt-demo` and `raylib-ios-demo` join `projects` now that the jlt-commons-ci App is installed on them.
 - `ripple` takes in 14 more dependents: aws-api-jolt, clj-to-ys, dodeca, glimmer-bui, glitter-core, graviton, jolt-kimi-plugin, jolt-metrics, jolt-nrepl-mcp, lev, overseer, slipstream, uikit-demo and upbge-jolt.
 
+### Fixed
+
+- The canary issue names the failing projects again when only one jolt version was tested. It said just "jolt 0.8.37 / fan-out", because the report missed `results.json` when a single artifact was unpacked without its own directory (#39).
+- A job GitHub never found a runner for reads as infra, "no runner was free", and no longer as a jolt failure. It happens to the macOS jobs of raygui-jlt and glitter-uikit (#39).
+
 ## 0.2.0 (2026-12-09)
 
 ### Added

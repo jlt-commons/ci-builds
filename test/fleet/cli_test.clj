@@ -230,6 +230,20 @@
     (is (= 1 (count @writes)))
     (is (str/includes? (:body (nth (first @writes) 2)) "**Failing:** a (nightly)"))))
 
+(deftest report-names-the-project-when-only-one-version-was-tested
+  ;; download-artifact unpacks a single match straight into its path, with no
+  ;; results-<version> directory around it.
+  (let [d (tmp-dir) writes (atom [])]
+    (fs/create-dirs (str d "/results"))
+    (spit (str d "/results/results.json")
+          "{\"requested\":\"0.8.37\",\"projects\":[{\"name\":\"a\",\"result\":\"fail\"}]}")
+    (let [r (run #(cli/report-main [(str d "/results")]
+                                   {"GITHUB_REPOSITORY" "o/ci" "VERSIONS" "[\"0.8.37\"]"
+                                    "RUN_URL" "https://x/run/1" "RESULT" "failure" "GITHUB_RUN_ID" "1"}
+                                   {:gh (canary-gh writes)}))]
+      (is (= 0 (:rc r)))
+      (is (str/includes? (:body (nth (first @writes) 2)) "**Failing:** a (0.8.37)")))))
+
 (deftest report-with-no-results-dir-and-a-green-fleet-does-nothing
   (let [writes (atom [])
         r      (run #(cli/report-main [(str (tmp-dir) "/results")]

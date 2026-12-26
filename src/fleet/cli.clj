@@ -357,11 +357,14 @@
      (usage-error "plan [--final]" nil))))
 
 (defn- read-results
-  "Every results.json under dir, parsed. A missing dir is no results."
+  "Every results.json at or under dir, parsed. A missing dir is no results.
+
+  With one version tested there is one artifact, and download-artifact unpacks
+  that straight into dir. `**/results.json` alone does not match a file there."
   [dir]
   (if (fs/exists? dir)
     (mapv #(refresh/read-json-file (str %) false)
-          (sort (map str (fs/glob dir "**/results.json"))))
+          (sort (map str (fs/glob dir "{results.json,**/results.json}"))))
     []))
 
 (defn report-main
