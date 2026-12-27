@@ -40,7 +40,7 @@
       "resolved" : "v0.1.6",
       "sha" : "99c054bc6c7d093680820f4cc1c29f26388e00b6",
       "state" : "behind",
-      "tag" : null
+      "tag" : "v0.1.6"
     } ],
     "state" : "behind",
     "to" : "jlt-commons/upbge-jolt"
@@ -1569,7 +1569,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-27T19:06:01Z",
+  "generated_at" : "2026-12-27T23:13:07Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -2497,7 +2497,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/upbge-jolt",
     "latest" : {
-      "sha" : "1d73aca269ac482f945625e705a8566771a1663c",
+      "sha" : "fa28f4c59714483fd6d8ba590449de1afeb77bfd",
       "tag" : null
     },
     "name" : "upbge-jolt",
@@ -3224,7 +3224,7 @@
       "resolved" : "v0.1.6",
       "sha" : "99c054bc6c7d093680820f4cc1c29f26388e00b6",
       "state" : "behind",
-      "tag" : null
+      "tag" : "v0.1.6"
     } ],
     "to" : "jlt-commons/upbge-jolt"
   }, {
