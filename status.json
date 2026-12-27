@@ -1,6 +1,6 @@
 {
-  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/52040630384",
-  "generated_at" : "2026-12-27T01:52:55Z",
+  "canary_run" : "https://github.com/jlt-commons/ci-builds/actions/runs/52082954530",
+  "generated_at" : "2026-12-27T08:42:43Z",
   "jolt" : {
     "latest" : {
       "version" : "0.8.37"
@@ -363,16 +363,16 @@
   "schema" : 1,
   "uncovered" : [ {
     "name" : "instaparse",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "tapestry",
-    "reason" : "ci.yml has no jolt-version input"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "duratom",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "mulog",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : ".github",
     "reason" : "no ci.yml"
@@ -390,7 +390,7 @@
     "reason" : "no ci.yml"
   }, {
     "name" : "ftxui-jolt",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "setup-jolt",
     "reason" : "no ci.yml"
@@ -405,7 +405,7 @@
     "reason" : "no ci.yml"
   }, {
     "name" : "lev",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "aws-api-jolt",
     "reason" : "ready, not yet in fleet.json"
@@ -423,37 +423,37 @@
     "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "ents",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "jolt-openldk",
     "reason" : "ci.yml has no jolt-version input"
   }, {
     "name" : "dodeca",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "augur",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "slipstream",
-    "reason" : "ci.yml has no jolt-version input"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "jolt-kimi-plugin",
     "reason" : "no ci.yml"
   }, {
     "name" : "glimmer-bui",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "jolt-metrics",
     "reason" : "ci.yml has no jolt-version input"
   }, {
     "name" : "overseer",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "upbge-jolt",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "jolt-nrepl-mcp",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "jolt-skills",
     "reason" : "no ci.yml"
@@ -480,7 +480,7 @@
     "reason" : "no ci.yml"
   }, {
     "name" : "h2o-jolt",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "minisign-jolt",
     "reason" : "no ci.yml"
@@ -489,9 +489,9 @@
     "reason" : "no ci.yml"
   }, {
     "name" : "warden",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   }, {
     "name" : "jotdown",
-    "reason" : "no ci.yml"
+    "reason" : "ready, not yet in fleet.json"
   } ]
 }
