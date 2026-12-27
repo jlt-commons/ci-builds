@@ -129,10 +129,10 @@
       "ref" : null,
       "resolved" : null,
       "sha" : "95e76f3b63ad4645253f5c7a645d338e9cb1b4e5",
-      "state" : "current",
+      "state" : "behind",
       "tag" : null
     } ],
-    "state" : "current",
+    "state" : "behind",
     "to" : "jlt-commons/clj-to-ys"
   }, {
     "dep" : "io.github.jlt-commons/jolt-claude-plugin",
@@ -249,10 +249,10 @@
       "ref" : null,
       "resolved" : "v0.3.12",
       "sha" : "9df94eb6dd578974b8db5f9ffb1c510298c4c169",
-      "state" : "current",
+      "state" : "behind",
       "tag" : "v0.3.12"
     } ],
-    "state" : "current",
+    "state" : "behind",
     "to" : "jlt-commons/overseer"
   }, {
     "dep" : "io.github.jlt-commons/nexus-jolt",
@@ -1509,7 +1509,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-26T23:59:02Z",
+  "generated_at" : "2026-12-27T06:27:40Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1537,8 +1537,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/augur",
     "latest" : {
-      "sha" : "3a9eb99f6bd25b0c98b6e337fec43ffbd6eb0b64",
-      "tag" : "v0.30.0"
+      "sha" : "7ec65d78a6d02a0431604f1b1b3c03f6bccdb763",
+      "tag" : "v0.30.1"
     },
     "name" : "augur",
     "org" : "jlt-commons",
@@ -1620,7 +1620,7 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ ],
+    "blocked_by" : [ "jlt-commons/instaparse" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/clj-to-ys.git",
@@ -1681,8 +1681,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/dodeca",
     "latest" : {
-      "sha" : "ef23763cd1f59437cbe26c2a628ebcba89842b14",
-      "tag" : "v0.1.4"
+      "sha" : "1bb5c3997050c1618905692de6675a9f520cbc14",
+      "tag" : "v0.1.5"
     },
     "name" : "dodeca",
     "org" : "jlt-commons",
@@ -1699,8 +1699,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/duratom",
     "latest" : {
-      "sha" : "8a299e10833b2ec4a91317ab8b16557f9d80f4ca",
-      "tag" : "v0.2.2"
+      "sha" : "340b7aef8fa7d432e110910e604785d0d1806160",
+      "tag" : "v0.2.3"
     },
     "name" : "duratom",
     "org" : "jlt-commons",
@@ -1753,8 +1753,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/ents",
     "latest" : {
-      "sha" : "63245430232d2eb6bd0be18a59becc77a33e435d",
-      "tag" : "v0.1.0"
+      "sha" : "a2c0bc542f67f977d470dae17da79f93654b1662",
+      "tag" : "v0.1.1"
     },
     "name" : "ents",
     "org" : "jlt-commons",
@@ -1771,8 +1771,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/ftxui-jolt",
     "latest" : {
-      "sha" : "99afcf82a118439429307a37cb167f26e1eff029",
-      "tag" : "v0.5.2"
+      "sha" : "abc989ce3af1ef0b2f2d88ee22e578d21eb53a29",
+      "tag" : "v0.5.3"
     },
     "name" : "ftxui-jolt",
     "org" : "jlt-commons",
@@ -1789,8 +1789,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/glimmer-bui",
     "latest" : {
-      "sha" : "314f3dba4a51a28bf7c879671a5287a2d33fe26c",
-      "tag" : "v0.1.3"
+      "sha" : "4a96494720254fa738772963f3d0e97013912683",
+      "tag" : "v0.1.4"
     },
     "name" : "glimmer-bui",
     "org" : "jlt-commons",
@@ -1897,7 +1897,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/h2o-jolt",
     "latest" : {
-      "sha" : "1b170be8cba17b07e88d0b01d1a5c2ba2534d6d3",
+      "sha" : "0d646e7fc9a4a36235208f05bd76a6a4a39e6b9a",
       "tag" : null
     },
     "name" : "h2o-jolt",
@@ -1915,8 +1915,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/instaparse",
     "latest" : {
-      "sha" : "d01804ea68657fd947936ead6774fc0cc3b13f04",
-      "tag" : "v1.5.1"
+      "sha" : "2f3443a62f852eb5b6f6165f5e9b2ed382952b87",
+      "tag" : "v1.5.2"
     },
     "name" : "instaparse",
     "org" : "jlt-commons",
@@ -2041,8 +2041,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/jolt-nrepl-mcp",
     "latest" : {
-      "sha" : "caef18e8c729f5d1e73fda4311d0247dd3b7032b",
-      "tag" : "v0.4.3"
+      "sha" : "7d6daeb8fa705612c04b00d4bb01e92c39f337cf",
+      "tag" : "v0.5.0"
     },
     "name" : "jolt-nrepl-mcp",
     "org" : "jlt-commons",
@@ -2113,7 +2113,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/jotdown",
     "latest" : {
-      "sha" : "471b74b370b85062a6a98fdbe716dcf76889d0df",
+      "sha" : "d5f374f442284a89237bb3a3cd83efae1eb25b49",
       "tag" : null
     },
     "name" : "jotdown",
@@ -2131,8 +2131,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/lev",
     "latest" : {
-      "sha" : "9df94eb6dd578974b8db5f9ffb1c510298c4c169",
-      "tag" : "v0.3.12"
+      "sha" : "fbf23092f137c57097fe2d174b7399cdbe7ab6f4",
+      "tag" : "v0.3.13"
     },
     "name" : "lev",
     "org" : "jlt-commons",
@@ -2185,8 +2185,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/mulog",
     "latest" : {
-      "sha" : "d26cf18fc3dd4d39a00eb53c367468c96bb4876c",
-      "tag" : "v0.1.0"
+      "sha" : "80258569df75e000555a64e3dba592784f85a1ff",
+      "tag" : "v0.1.1"
     },
     "name" : "mulog",
     "org" : "jlt-commons",
@@ -2214,15 +2214,15 @@
     "waves" : [ [ "jlt-commons/glitter-core" ], [ "jlt-commons/glitter", "jlt-commons/glitter-uikit" ], [ "jlt-commons/glitter-gl", "jlt-commons/uikit-demo" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/jolt-metrics", "jlt-commons/writ" ],
+    "blocked_by" : [ "jlt-commons/jolt-metrics", "jlt-commons/lev", "jlt-commons/writ" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/overseer.git",
     "has_deps" : true,
     "id" : "jlt-commons/overseer",
     "latest" : {
-      "sha" : "5d094914e46c42b2b40de21254727df35c808ad6",
-      "tag" : "v0.1.0"
+      "sha" : "88662227587697965bd2416209399a262a7286f9",
+      "tag" : "v0.1.1"
     },
     "name" : "overseer",
     "org" : "jlt-commons",
@@ -2383,8 +2383,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/slipstream",
     "latest" : {
-      "sha" : "ab7eb90a0d19fdaf3f4cffbfb896050fab186e19",
-      "tag" : "v0.1.1"
+      "sha" : "ab7bba4fe7d6a61e735243ac093f5ee79df6f31d",
+      "tag" : "v0.1.2"
     },
     "name" : "slipstream",
     "org" : "jlt-commons",
@@ -2401,8 +2401,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/tapestry",
     "latest" : {
-      "sha" : "4e11e41e0c2d9cc823b5ebf7e0c0de028d289092",
-      "tag" : "0.6.0"
+      "sha" : "a9644198f16241de95fcadf94e0c32bf0a20134e",
+      "tag" : "0.6.1"
     },
     "name" : "tapestry",
     "org" : "jlt-commons",
@@ -2437,7 +2437,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/upbge-jolt",
     "latest" : {
-      "sha" : "f56231f358f4f482c281d440511d6f6d01b44444",
+      "sha" : "1d73aca269ac482f945625e705a8566771a1663c",
       "tag" : null
     },
     "name" : "upbge-jolt",
@@ -2455,8 +2455,8 @@
     "has_deps" : true,
     "id" : "jlt-commons/warden",
     "latest" : {
-      "sha" : "ebdb2b76a3e58bb9e868db55aaf290e85271d8f3",
-      "tag" : "v0.1.0"
+      "sha" : "e1d4c89372ace211d6e8da5d73eb8f4580637bff",
+      "tag" : "v0.1.1"
     },
     "name" : "warden",
     "org" : "jlt-commons",
@@ -3151,6 +3151,23 @@
   } ],
   "orgs" : [ "jlt-commons", "jolt-lang" ],
   "ready" : [ {
+    "from" : "jlt-commons/instaparse",
+    "latest" : {
+      "sha" : "2f3443a62f852eb5b6f6165f5e9b2ed382952b87",
+      "tag" : "v1.5.2"
+    },
+    "pins" : [ {
+      "dep" : "io.github.jlt-commons/instaparse",
+      "file" : "deps.edn",
+      "path" : [ "deps" ],
+      "ref" : null,
+      "resolved" : null,
+      "sha" : "95e76f3b63ad4645253f5c7a645d338e9cb1b4e5",
+      "state" : "behind",
+      "tag" : null
+    } ],
+    "to" : "jlt-commons/clj-to-ys"
+  }, {
     "from" : "jlt-commons/writ",
     "latest" : {
       "sha" : "c59f0cf4ca81005f3b184fcef7fd151c611d9ebd",
