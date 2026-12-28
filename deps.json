@@ -37,12 +37,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.6",
-      "sha" : "99c054bc6c7d093680820f4cc1c29f26388e00b6",
-      "state" : "behind",
-      "tag" : "v0.1.6"
+      "resolved" : "v0.1.7",
+      "sha" : "a78259ef65298dc39c2c8e2d2f03b3eb2a84a02b",
+      "state" : "current",
+      "tag" : "v0.1.7"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/upbge-jolt"
   }, {
     "dep" : "io.github.jlt-commons/ensemble",
@@ -1569,7 +1569,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-27T23:13:07Z",
+  "generated_at" : "2026-12-28T03:14:19Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -2490,14 +2490,14 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/ebb", "jlt-commons/jolt-metrics" ],
+    "blocked_by" : [ "jlt-commons/jolt-metrics" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/upbge-jolt.git",
     "has_deps" : true,
     "id" : "jlt-commons/upbge-jolt",
     "latest" : {
-      "sha" : "fa28f4c59714483fd6d8ba590449de1afeb77bfd",
+      "sha" : "710a3d7de77b5d1016ab78e3ced040a5e1f2349c",
       "tag" : null
     },
     "name" : "upbge-jolt",
@@ -3211,23 +3211,6 @@
   } ],
   "orgs" : [ "jlt-commons", "jolt-lang" ],
   "ready" : [ {
-    "from" : "jlt-commons/ebb",
-    "latest" : {
-      "sha" : "a78259ef65298dc39c2c8e2d2f03b3eb2a84a02b",
-      "tag" : "v0.1.7"
-    },
-    "pins" : [ {
-      "dep" : "jlt-commons/ebb",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.1.6",
-      "sha" : "99c054bc6c7d093680820f4cc1c29f26388e00b6",
-      "state" : "behind",
-      "tag" : "v0.1.6"
-    } ],
-    "to" : "jlt-commons/upbge-jolt"
-  }, {
     "from" : "jlt-commons/instaparse",
     "latest" : {
       "sha" : "2f3443a62f852eb5b6f6165f5e9b2ed382952b87",
