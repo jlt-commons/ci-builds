@@ -1569,7 +1569,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-29T04:54:55Z",
+  "generated_at" : "2026-12-29T13:56:00Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1687,7 +1687,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/clj-to-ys",
     "latest" : {
-      "sha" : "559c7d48244ce33641e7d65a7c52ccec333db813",
+      "sha" : "78bf186cebe3a8ade0301290ca712fabc49de10c",
       "tag" : null
     },
     "name" : "clj-to-ys",
