@@ -1584,7 +1584,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-30T02:10:51Z",
+  "generated_at" : "2026-12-30T09:49:34Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1630,7 +1630,7 @@
     "has_deps" : false,
     "id" : "jlt-commons/awesome-jolt",
     "latest" : {
-      "sha" : "2e90388dab6a2b55b5c64e494eaccfb440bbcf0f",
+      "sha" : "92a9e8e66ec37d34792079a89ef1febbe4c921ab",
       "tag" : null
     },
     "name" : "awesome-jolt",
@@ -2026,7 +2026,7 @@
     "has_deps" : true,
     "id" : "jlt-commons/jlt-commons.github.io",
     "latest" : {
-      "sha" : "a8388354e58afc1e50caa71e79e2ad0a2ee94e71",
+      "sha" : "8bfb7c174494f999e8ce24606d78ea457d40bf5d",
       "tag" : null
     },
     "name" : "jlt-commons.github.io",
@@ -2656,7 +2656,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/compiler-playground",
     "latest" : {
-      "sha" : "8f9bb65160fc026f1a91399a7bce45e003d14d23",
+      "sha" : "59ed0b6c6b0669e4ce7a73d72ce4b7e5be6e2749",
       "tag" : null
     },
     "name" : "compiler-playground",
