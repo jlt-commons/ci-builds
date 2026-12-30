@@ -859,12 +859,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.14",
-      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
-      "state" : "behind",
-      "tag" : "v0.1.14"
+      "resolved" : "v0.1.15",
+      "sha" : "8c87f258153581d0e98bf556b0b2e091eae0339e",
+      "state" : "current",
+      "tag" : "v0.1.15"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/overseer"
   }, {
     "dep" : "jolt-lang/http-client",
@@ -919,12 +919,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.14",
-      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
-      "state" : "behind",
-      "tag" : "v0.1.14"
+      "resolved" : "v0.1.15",
+      "sha" : "8c87f258153581d0e98bf556b0b2e091eae0339e",
+      "state" : "current",
+      "tag" : "v0.1.15"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jolt-lang/glimmer-datastar-client"
   }, {
     "dep" : "jolt-lang/http-client",
@@ -934,12 +934,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.14",
-      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
-      "state" : "behind",
-      "tag" : "v0.1.14"
+      "resolved" : "v0.1.15",
+      "sha" : "8c87f258153581d0e98bf556b0b2e091eae0339e",
+      "state" : "current",
+      "tag" : "v0.1.15"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jolt-lang/otel"
   }, {
     "dep" : "jolt-lang/http-client",
@@ -949,12 +949,12 @@
       "file" : "deps.edn",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.14",
-      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
-      "state" : "behind",
-      "tag" : "v0.1.14"
+      "resolved" : "v0.1.15",
+      "sha" : "8c87f258153581d0e98bf556b0b2e091eae0339e",
+      "state" : "current",
+      "tag" : "v0.1.15"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jolt-lang/ring-chez-adapter"
   }, {
     "dep" : "jolt-lang/logging",
@@ -1584,7 +1584,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-30T17:58:01Z",
+  "generated_at" : "2026-12-30T23:58:24Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -2289,7 +2289,7 @@
     "waves" : [ [ "jlt-commons/glitter-core" ], [ "jlt-commons/glitter", "jlt-commons/glitter-uikit" ], [ "jlt-commons/glitter-gl", "jlt-commons/uikit-demo" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/jolt-metrics", "jlt-commons/lev", "jlt-commons/writ", "jolt-lang/http-client" ],
+    "blocked_by" : [ "jlt-commons/jolt-metrics", "jlt-commons/lev", "jlt-commons/writ" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/overseer.git",
@@ -2656,7 +2656,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/compiler-playground",
     "latest" : {
-      "sha" : "6ae4758fe9c044699bd21d8d89153b23d1c6b951",
+      "sha" : "5dd13b8fce4cf57542c24c26e44f58f9128f9155",
       "tag" : null
     },
     "name" : "compiler-playground",
@@ -2829,15 +2829,15 @@
     "waves" : [ [ "jolt-lang/glimmer-datastar-client" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jolt-lang/http-client" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jolt-lang/glimmer-datastar-client.git",
     "has_deps" : true,
     "id" : "jolt-lang/glimmer-datastar-client",
     "latest" : {
-      "sha" : "7dbec103d01e0b15fe22a15582def438871696ff",
-      "tag" : "v0.1.4"
+      "sha" : "bdc2422c19e52a84f0449ffd91e78d49d773c339",
+      "tag" : "v0.1.5"
     },
     "name" : "glimmer-datastar-client",
     "org" : "jolt-lang",
@@ -3099,15 +3099,15 @@
     "waves" : [ [ "jlt-commons/jolt-kimi-plugin", "jlt-commons/raylib-android", "jlt-commons/raylib-ios", "jlt-commons/slipstream", "jlt-commons/upbge-jolt" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jolt-lang/http-client" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jolt-lang/otel.git",
     "has_deps" : true,
     "id" : "jolt-lang/otel",
     "latest" : {
-      "sha" : "33904ada902096cac2bba677a0ac885d99c37be5",
-      "tag" : "v0.3.15"
+      "sha" : "ab750aac74bb370e2d2edc89137462477083b6bf",
+      "tag" : "v0.3.16"
     },
     "name" : "otel",
     "org" : "jolt-lang",
@@ -3135,7 +3135,7 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jolt-lang/http-client" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jolt-lang/ring-chez-adapter.git",
@@ -3493,23 +3493,6 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.14",
-      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
-      "state" : "behind",
-      "tag" : "v0.1.14"
-    } ],
-    "to" : "jlt-commons/overseer"
-  }, {
-    "from" : "jolt-lang/http-client",
-    "latest" : {
-      "sha" : "8c87f258153581d0e98bf556b0b2e091eae0339e",
-      "tag" : "v0.1.15"
-    },
-    "pins" : [ {
-      "dep" : "jolt-lang/http-client",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
       "resolved" : "v0.1.13",
       "sha" : "4763b4682002e9233822fccff74b8d295e3c3ad8",
       "state" : "behind",
@@ -3551,56 +3534,39 @@
     } ],
     "to" : "jolt-lang/ci-builds"
   }, {
-    "from" : "jolt-lang/http-client",
+    "from" : "jolt-lang/ring-chez-adapter",
     "latest" : {
-      "sha" : "8c87f258153581d0e98bf556b0b2e091eae0339e",
-      "tag" : "v0.1.15"
+      "sha" : "f284f7a98ea7cb9ee9728bdb3e5022f329be4dcd",
+      "tag" : "v0.13.2"
     },
     "pins" : [ {
-      "dep" : "jolt-lang/http-client",
+      "dep" : "jolt-lang/ring-chez-adapter",
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.14",
-      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
+      "resolved" : "v0.13.1",
+      "sha" : "6e9f97ff1ba77bf0414fb7025c848523349ca03e",
       "state" : "behind",
-      "tag" : "v0.1.14"
+      "tag" : "v0.13.1"
     } ],
-    "to" : "jolt-lang/glimmer-datastar-client"
+    "to" : "jlt-commons/lev"
   }, {
-    "from" : "jolt-lang/http-client",
+    "from" : "jolt-lang/ring-chez-adapter",
     "latest" : {
-      "sha" : "8c87f258153581d0e98bf556b0b2e091eae0339e",
-      "tag" : "v0.1.15"
+      "sha" : "f284f7a98ea7cb9ee9728bdb3e5022f329be4dcd",
+      "tag" : "v0.13.2"
     },
     "pins" : [ {
-      "dep" : "jolt-lang/http-client",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.1.14",
-      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
-      "state" : "behind",
-      "tag" : "v0.1.14"
-    } ],
-    "to" : "jolt-lang/otel"
-  }, {
-    "from" : "jolt-lang/http-client",
-    "latest" : {
-      "sha" : "8c87f258153581d0e98bf556b0b2e091eae0339e",
-      "tag" : "v0.1.15"
-    },
-    "pins" : [ {
-      "dep" : "jolt-lang/http-client",
+      "dep" : "io.github.jolt-lang/ring-chez-adapter",
       "file" : "deps.edn",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.14",
-      "sha" : "20b5d25c265094f380f31c32f8d69c742fe5cc46",
+      "resolved" : "v0.13.1",
+      "sha" : "6e9f97ff1ba77bf0414fb7025c848523349ca03e",
       "state" : "behind",
-      "tag" : "v0.1.14"
+      "tag" : "v0.13.1"
     } ],
-    "to" : "jolt-lang/ring-chez-adapter"
+    "to" : "jlt-commons/yeesun"
   }, {
     "from" : "jolt-lang/time",
     "latest" : {
