@@ -1584,7 +1584,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2026-12-30T23:58:24Z",
+  "generated_at" : "2026-12-31T07:14:11Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -2656,7 +2656,7 @@
     "has_deps" : false,
     "id" : "jolt-lang/compiler-playground",
     "latest" : {
-      "sha" : "5dd13b8fce4cf57542c24c26e44f58f9128f9155",
+      "sha" : "d160ed28b3214c67b8801ecf58fc19387f66b0bd",
       "tag" : null
     },
     "name" : "compiler-playground",
