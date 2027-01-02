@@ -1282,21 +1282,21 @@
       "file" : "deps.edn",
       "path" : [ "aliases", "test", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "bd367156de787e2886ea50af1ac2a4871f07627c",
-      "state" : "behind",
-      "tag" : "v0.1.1"
+      "resolved" : "v0.1.2",
+      "sha" : "ee6a3d33b74c7aef96ec096c254e5427a8a624c8",
+      "state" : "current",
+      "tag" : "v0.1.2"
     }, {
       "dep" : "jolt-lang/time",
       "file" : "deps.edn",
       "path" : [ "aliases", "writ", "extra-deps" ],
       "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "bd367156de787e2886ea50af1ac2a4871f07627c",
-      "state" : "behind",
-      "tag" : "v0.1.1"
+      "resolved" : "v0.1.2",
+      "sha" : "ee6a3d33b74c7aef96ec096c254e5427a8a624c8",
+      "state" : "current",
+      "tag" : "v0.1.2"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/dodeca"
   }, {
     "dep" : "io.github.jolt-lang/time",
@@ -1336,12 +1336,12 @@
       "file" : "deps.edn",
       "path" : [ "deps" ],
       "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "bd367156de787e2886ea50af1ac2a4871f07627c",
-      "state" : "behind",
-      "tag" : "v0.1.1"
+      "resolved" : "v0.1.2",
+      "sha" : "ee6a3d33b74c7aef96ec096c254e5427a8a624c8",
+      "state" : "current",
+      "tag" : "v0.1.2"
     } ],
-    "state" : "behind",
+    "state" : "current",
     "to" : "jlt-commons/jolt-kimi-plugin"
   }, {
     "dep" : "jolt-lang/time",
@@ -1584,7 +1584,7 @@
     "state" : "current",
     "to" : "jolt-lang/ci-builds"
   } ],
-  "generated_at" : "2027-01-01T20:25:28Z",
+  "generated_at" : "2027-01-02T01:36:57Z",
   "libraries" : [ {
     "bb_unreadable" : false,
     "blocked_by" : [ ],
@@ -1749,7 +1749,7 @@
     "waves" : [ ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jlt-commons/writ", "jolt-lang/time" ],
+    "blocked_by" : [ "jlt-commons/writ" ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/dodeca.git",
@@ -2055,14 +2055,14 @@
     "waves" : [ [ "jlt-commons/jolt-kimi-plugin" ] ]
   }, {
     "bb_unreadable" : false,
-    "blocked_by" : [ "jolt-lang/time" ],
+    "blocked_by" : [ ],
     "cycle" : [ ],
     "default_branch" : "main",
     "git_url" : "https://github.com/jlt-commons/jolt-kimi-plugin.git",
     "has_deps" : true,
     "id" : "jlt-commons/jolt-kimi-plugin",
     "latest" : {
-      "sha" : "12da42609887920b5d883099306ff2e0b4aa5ef1",
+      "sha" : "ffc067fadf757a022cc9e62d6b101b2e303f7e69",
       "tag" : null
     },
     "name" : "jolt-kimi-plugin",
@@ -3625,32 +3625,6 @@
       "tag" : "v0.1.2"
     },
     "pins" : [ {
-      "dep" : "jolt-lang/time",
-      "file" : "deps.edn",
-      "path" : [ "aliases", "test", "extra-deps" ],
-      "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "bd367156de787e2886ea50af1ac2a4871f07627c",
-      "state" : "behind",
-      "tag" : "v0.1.1"
-    }, {
-      "dep" : "jolt-lang/time",
-      "file" : "deps.edn",
-      "path" : [ "aliases", "writ", "extra-deps" ],
-      "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "bd367156de787e2886ea50af1ac2a4871f07627c",
-      "state" : "behind",
-      "tag" : "v0.1.1"
-    } ],
-    "to" : "jlt-commons/dodeca"
-  }, {
-    "from" : "jolt-lang/time",
-    "latest" : {
-      "sha" : "ee6a3d33b74c7aef96ec096c254e5427a8a624c8",
-      "tag" : "v0.1.2"
-    },
-    "pins" : [ {
       "dep" : "io.github.jolt-lang/time",
       "file" : "deps.edn",
       "path" : [ "deps" ],
@@ -3678,23 +3652,6 @@
       "tag" : "v0.0.26"
     } ],
     "to" : "jlt-commons/glitter-core"
-  }, {
-    "from" : "jolt-lang/time",
-    "latest" : {
-      "sha" : "ee6a3d33b74c7aef96ec096c254e5427a8a624c8",
-      "tag" : "v0.1.2"
-    },
-    "pins" : [ {
-      "dep" : "jolt-lang/time",
-      "file" : "deps.edn",
-      "path" : [ "deps" ],
-      "ref" : null,
-      "resolved" : "v0.1.1",
-      "sha" : "bd367156de787e2886ea50af1ac2a4871f07627c",
-      "state" : "behind",
-      "tag" : "v0.1.1"
-    } ],
-    "to" : "jlt-commons/jolt-kimi-plugin"
   }, {
     "from" : "jolt-lang/time",
     "latest" : {
